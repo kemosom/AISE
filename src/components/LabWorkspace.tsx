@@ -23,6 +23,7 @@ import { LabTheoryArticle } from './LabTheoryArticle';
 import { LabStepsPanel } from './LabStepsPanel';
 import { Lab02SpotifyCasePanel } from './Lab02SpotifyCasePanel';
 import { Lab03TikTokCasePanel } from './Lab03TikTokCasePanel';
+import { Lab06Studio } from './Lab06Studio';
 import { Lab04Notebook } from './Lab04Notebook';
 import { Lab04Theory } from './Lab04Theory';
 import { defaultCodeRunner } from '../../lib/runners/pyodide-runner';
@@ -97,7 +98,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   const useLocalPersistence = user.id === 'open-student';
   // A versioned Lab 02 store avoids restoring files from its retired ML activity.
   const localKey = (kind: string) =>
-    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : 'v2'}:${labId}:${kind}`;
+    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' ? 'v3' : 'v2'}:${labId}:${kind}`;
 
   const readLocal = async <T,>(kind: string): Promise<T | null> => {
     if (!useLocalPersistence) return null;
@@ -178,7 +179,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           throw new Error('Laboratory module not found.');
         }
 
-        if (loadedManifest.labNumber > 5 && !isInstructorPreview) {
+        if (loadedManifest.labNumber > 6 && !isInstructorPreview) {
           throw new Error('This laboratory is not released yet.');
         }
 
@@ -252,6 +253,12 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
     updated[activeFileIndex] = { ...updated[activeFileIndex], content: newContent };
     setFiles(updated);
     setCodeSaveStatus('Saving...');
+
+    if (labId === 'lab06-software-fusion' && useLocalPersistence) {
+      void writeLocal('files', updated).then(() => setCodeSaveStatus('Saved')).catch(() => setCodeSaveStatus('Save failed'));
+      setTestStats(null);
+      return;
+    }
 
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(async () => {
@@ -509,7 +516,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
   const handleOpenVerification = () => {
     setViewMode('code');
-    setIsTestHarnessOpen(true);
+    if (labId !== 'lab06-software-fusion') setIsTestHarnessOpen(true);
   };
 
   if (loading) {
@@ -658,7 +665,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* Only show execution controls when coding */}
         <div className="flex items-center gap-2">
-          {viewMode === 'code' && (
+          {viewMode === 'code' && labId !== 'lab06-software-fusion' && (
             <>
               <button
                 onClick={handleResetStarterCode}
@@ -752,8 +759,22 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           />
         )}
 
+        {viewMode === 'code' && labId === 'lab06-software-fusion' && (
+          <Lab06Studio
+            source={files.find(file => file.name === 'student_design.py')?.content ?? manifest.starterFiles[0].content}
+            onSourceChange={handleContentChange}
+            isInstructorPreview={isInstructorPreview}
+            onOpenReport={() => setViewMode('report')}
+            onAttachEvidence={(evidence) => {
+              handleAddOutputToReport(evidence);
+            }}
+            onVerification={(passed,total) => setTestStats({passed,total})}
+            onInvalidateVerification={() => setTestStats(null)}
+          />
+        )}
+
         {/* VIEW 2: CODE WORKSPACE */}
-        {viewMode === 'code' && (
+        {viewMode === 'code' && labId !== 'lab06-software-fusion' && (
           <div className="h-full flex overflow-hidden bg-slate-950">
             <div className="flex-1 min-w-0 h-full">
               <MonacoEditorPanel

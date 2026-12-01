@@ -1,3 +1,4 @@
+import { lab06Manifest } from './lab06-software-fusion/manifest';
 import lab05Manifest from './lab05-artifact-generation/manifest.json';
 import type { LabManifest, LabTaskItem } from './types';
 
@@ -52,13 +53,7 @@ export const LAB_TASKS_CATALOG: Record<string, LabTaskItem[]> = {
     { id: 'l4-t5', title: 'Technical Report & Final Submission', description: 'Document empirical benchmarks and submit final report', category: 'submission' },
   ],
   'lab05-artifact-generation': [],
-  'lab06-software-fusion': [
-    { id: 'l6-t1', title: 'AST & Dependency Extraction', description: 'Construct code abstract syntax trees and call graphs', category: 'code' },
-    { id: 'l6-t2', title: 'Graph Neural Network Pipeline', description: 'Embed architectural graph representations for pattern learning', category: 'code' },
-    { id: 'l6-t3', title: 'Code Smell & Anti-Pattern Detection', description: 'Classify circular dependencies and monolithic components', category: 'design' },
-    { id: 'l6-t4', title: 'Pattern Classification Verification', description: 'Verify accuracy of learned architectural smell detections', category: 'test' },
-    { id: 'l6-t5', title: 'Technical Report & Final Submission', description: 'Formulate design recommendations and submit lab report', category: 'submission' },
-  ],
+  'lab06-software-fusion': lab06Manifest.tasks || [],
   'lab07-software-auto-generation': [
     { id: 'l7-t1', title: 'LTL Safety Specification', description: 'Formalize safety and liveness constraints in temporal logic', category: 'code' },
     { id: 'l7-t2', title: 'State Machine Controller Synthesis', description: 'Generate correct-by-construction finite state controllers', category: 'design' },
@@ -263,23 +258,8 @@ labRegistryMap.set('lab04-software-repair-agents', {
 // Lab 05 is released with its complete student manifest.
 labRegistryMap.set('lab05-artifact-generation', lab05Manifest as LabManifest);
 
-// Lab 06
-labRegistryMap.set(
-  'lab06-software-fusion',
-  createLabShell(
-    'lab06-software-fusion',
-    6,
-    6,
-    'Software Fusion and Design Learning',
-    'Apply structural graph neural networks to detect code smells and learn architectural patterns.',
-    [
-      'Represent source code abstract syntax trees (AST) and call graphs as network graphs.',
-      'Train node classification models to identify God Classes and Feature Envy.',
-      'Synthesize refactoring recommendations based on learned embeddings.',
-    ],
-    `# Lab 06: Software Fusion & Design Learning\nprint("Software Fusion Graph Engine Initialized.")\n`
-  )
-);
+// Lab 06 runs actual browser Python training and graph verification.
+labRegistryMap.set('lab06-software-fusion', lab06Manifest);
 
 // Lab 07
 labRegistryMap.set(

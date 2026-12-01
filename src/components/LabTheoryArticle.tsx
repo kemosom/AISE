@@ -925,7 +925,9 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
                   ? 'Follow the steps to explore the playlist, update the Python code, compare an AI recommendation, and complete your report.'
                   : manifest.labNumber === 5
                     ? 'Generate four artefacts, test the sensor traces, calculate the metrics, and document the evidence.'
-                    : 'Run the baseline, complete one safety function, run the tests, then document the result.'}
+                    : manifest.labNumber === 6
+                      ? 'Train the model, inspect the design graph, implement the Laplacian checks and report your evidence.'
+                      : 'Run the baseline, complete one safety function, run the tests, then document the result.'}
               </p>
             </div>
             <button
