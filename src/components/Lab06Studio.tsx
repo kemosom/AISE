@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import Editor from '@monaco-editor/react';
+import {Lab06VerificationResults, type Lab06Verification} from './Lab06VerificationResults';
 import engine from '../../labs/lab06-software-fusion/engine.py?raw';
 
 type Item = {id: string; name: string; module: string; description: string; owner?: string};
@@ -18,7 +19,7 @@ type GraphResult = {
   edges: Edge[]; adjacency: number[][]; laplacian: number[][]; eigenvalues: number[];
   zero_eigenvalues: number; components: string[][]; violations: string[]; passed: boolean; coverage: number; boundary_violations: number; missing_owners: number; unused_classes: number;
 };
-type Verification = {checks: {name: string; passed: boolean}[]; error: string | null; suite: {design: string; checks: {name: string; passed: boolean}[]; error: string | null}[]};
+type Verification = Lab06Verification;
 type Props = {
   source: string; onSourceChange: (source: string) => void; isInstructorPreview?: boolean;
   onOpenReport: () => void; onAttachEvidence: (evidence: string) => void;
@@ -190,6 +191,7 @@ export function Lab06Studio({source,onSourceChange,isInstructorPreview,onOpenRep
       'Laplacian eigenvalues: '+JSON.stringify(graph.eigenvalues),
       'Structural and ownership violations: '+JSON.stringify(graph.violations),
       'Student verification current: '+String(!!verification&&verifiedSource===source&&verifiedEdges===JSON.stringify(edges)),
+      'Last values returned by student Python: '+JSON.stringify(verification?.student_result??null),
       'Student verification: '+JSON.stringify(verification),
     ].join('\n');
     onAttachEvidence(evidence);
@@ -253,17 +255,14 @@ export function Lab06Studio({source,onSourceChange,isInstructorPreview,onOpenRep
       </>}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="p-5"><h3 className="text-xl font-semibold">Complete student_design.py</h3>
-          <p className="my-3 leading-7">Implement the adjacency matrix, Laplacian and verifier. The graph inspector above is a supplied worked tool. This check executes your editable Python and compares it with independently calculated results on contrasting designs.</p>
+          <p className="my-3 leading-7">Implement the adjacency matrix, Laplacian and verifier. The graph above updates with a supplied inspector. Run your own Python here to calculate and display its results for the selected assignments. After editing the boxes, run your code again.</p>
           <button className={primary} disabled={busy||graphBusy||!training} onClick={verify}>Run my Python verification</button>
           {!training&&<p className="mt-2 text-sm">Train once to load the case study and enable verification.</p>}
         </div>
         <div className="h-[420px]"><Editor height="100%" language="python" theme="vs-dark" value={source} onChange={value=>onSourceChange(value||'')} options={{fontSize:15,minimap:{enabled:false},wordWrap:'on',scrollBeyondLastLine:false,automaticLayout:true}}/></div>
-        {verification&&<div className="space-y-2 p-5">
-          {!verificationCurrent&&<p className="rounded bg-amber-50 p-3">Code or edges changed after verification. Run verification again.</p>}
-          {verification.error&&<p className="whitespace-pre-wrap text-red-800" role="alert">{verification.error}</p>}
-          {verification.checks.map(item=><p key={item.name}>{item.passed?'PASS':'FAIL'} · {item.name}</p>)}
-          <details><summary className="cursor-pointer font-semibold">Checks on six design cases</summary>{verification.suite.map(item=><p key={item.design} className="my-2">{item.design} · {item.checks.filter(check=>check.passed).length}/6 passed {item.error&&' · '+item.error}</p>)}</details>
-        </div>}
+        {verification&&<Lab06VerificationResults
+          result={verification} current={verificationCurrent} busy={busy||graphBusy} onRerun={verify}
+        />}
       </section>
       <section className="rounded-xl border border-slate-200 bg-white p-5"><h3 className="text-xl font-semibold">Preserve your experiment</h3>
         <p className="my-3 leading-7">Export the full experiment, including trained weights, measured loss, scores, selected edges, source code and verification results. Attach a numerical snapshot to Results and explain your decisions in the normal Report tab.</p>

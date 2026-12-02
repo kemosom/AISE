@@ -273,27 +273,56 @@ def presets(training):
 def run_student(source, edges):
     namespace = {"np":np}
     checks = []
+    result = dict(checks=checks, error=None, student_result=None,
+                  expected_result=None, student_graph=None, design_result=None,
+                  selected_edge_count=len(set(map(tuple, edges))))
     try:
-        exec(compile(source, "student_design.py", "exec"), namespace)
-        student_a = np.asarray(namespace["build_design_graph"](NODE_IDS,copy.deepcopy(edges)))
         target = inspect_graph(edges)
+        result["expected_result"] = dict(
+            coverage=target["coverage"],
+            boundary_violations=target["boundary_violations"],
+            missing_owners=target["missing_owners"],
+            components=target["zero_eigenvalues"],
+        )
+        exec(compile(source, "student_design.py", "exec"), namespace)
+        student_a = np.asarray(namespace["build_design_graph"](NODE_IDS,copy.deepcopy(edges)), dtype=float)
         checks.append(dict(name="Adjacency includes all nodes and undirected bipartite edges",
                            passed=bool(np.array_equal(student_a,target["adjacency"]))))
-        student_l = np.asarray(namespace["build_laplacian"](student_a))
-        checks.append(dict(name="Laplacian equals D - A",passed=bool(np.allclose(student_l,target["laplacian"]))))
+        student_l = np.asarray(namespace["build_laplacian"](student_a), dtype=float)
+        checks.append(dict(name="Laplacian equals D - A",passed=bool(
+            student_l.shape == (len(NODE_IDS), len(NODE_IDS))
+            and np.allclose(student_l,target["laplacian"]))))
+        if (student_a.shape == student_l.shape == (len(NODE_IDS), len(NODE_IDS))
+                and np.isfinite(student_a).all() and np.isfinite(student_l).all()):
+            result["student_graph"] = dict(
+                adjacency=student_a.tolist(), laplacian=student_l.tolist(),
+                eigenvalues=np.linalg.eigvalsh(student_l).tolist(),
+            )
         answer = namespace["verify_design"](copy.deepcopy(CLASSES),copy.deepcopy(RESPONSIBILITIES),copy.deepcopy(edges))
         required = {"coverage","boundary_violations","missing_owners","components"}
         if not isinstance(answer,dict) or not required.issubset(answer):
             raise ValueError("verify_design must return coverage, boundary_violations, missing_owners and components.")
+        # Preserve the actual student output and normalize NumPy scalars for JSON.
+        counts = {}
+        for key in ["coverage", "boundary_violations", "missing_owners", "components"]:
+            value = answer[key]
+            if (isinstance(value, (bool, np.bool_)) or not np.isscalar(value)
+                    or not np.isfinite(value) or float(value) != int(value)):
+                raise ValueError(key + " must be a finite integer count.")
+            counts[key] = int(value)
+        result["student_result"] = counts
         checks.extend([
-            dict(name="Responsibility coverage",passed=bool(answer["coverage"]==target["coverage"])),
-            dict(name="Boundary violation count",passed=bool(answer["boundary_violations"]==sum(CLASS_BY_ID[c]["module"]!=RESP_BY_ID[r]["module"] for c,r in target["edges"]))),
-            dict(name="Required owner count",passed=bool(answer["missing_owners"]==sum((r["owner"],r["id"]) not in set(map(tuple,edges)) for r in RESPONSIBILITIES))),
-            dict(name="Connected components from Laplacian",passed=bool(answer["components"]==target["zero_eigenvalues"])),
+            dict(name="Responsibility coverage",passed=counts["coverage"]==target["coverage"]),
+            dict(name="Boundary violation count",passed=counts["boundary_violations"]==target["boundary_violations"]),
+            dict(name="Required owner count",passed=counts["missing_owners"]==target["missing_owners"]),
+            dict(name="Connected components from Laplacian",passed=counts["components"]==target["zero_eigenvalues"]),
         ])
-        return dict(checks=checks, error=None)
+        # A design verdict is trustworthy only after all student calculations agree.
+        if all(check["passed"] for check in checks):
+            result["design_result"] = dict(passed=target["passed"], violations=target["violations"])
     except Exception as error:
-        return dict(checks=checks, error=type(error).__name__+": "+str(error))
+        result["error"] = type(error).__name__+": "+str(error)
+    return result
 
 def dispatch(request):
     action = request["action"]

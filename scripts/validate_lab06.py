@@ -77,6 +77,44 @@ assert all(check['passed'] for case in verification['suite'] for check in case['
 assert sum(len(case['checks']) for case in verification['suite']) == 36
 assert all(check['passed'] for check in verification['checks'])
 json.dumps(verification, allow_nan=False)
+
+# Display the actual student results, separately from implementation agreement.
+full_result = e['run_student'](reference, presets['contract'])
+assert full_result['student_result'] == dict(coverage=6, boundary_violations=0, missing_owners=0, components=3)
+assert full_result['design_result']['passed']
+assert full_result['selected_edge_count'] == 12
+assert np.array_equal(full_result['student_graph']['adjacency'], e['adjacency'](presets['contract']))
+
+# Reproduce the user's screenshot: all code checks match, but an owner is missing.
+user_edges = [edge for edge in presets['contract'] if edge not in
+              [('incident','validate'),('scheduler','progress'),('delivery','send')]]
+user_result = e['run_student'](reference, user_edges)
+assert all(check['passed'] for check in user_result['checks'])
+assert user_result['student_result'] == dict(coverage=6, boundary_violations=0, missing_owners=1, components=3)
+assert not user_result['design_result']['passed']
+assert user_result['selected_edge_count'] == 9
+assert 'IncidentService / Validate fault report' in user_result['design_result']['violations'][0]
+fixed_edges = [edge for edge in user_edges if edge != ('archive','validate')] + [('incident','validate')]
+fixed_result = e['run_student'](reference, fixed_edges)
+assert fixed_result['student_result']['missing_owners'] == 0
+assert fixed_result['design_result']['passed']
+assert fixed_result['student_graph']['laplacian'] != user_result['student_graph']['laplacian']
+
+# An optional edge can change the matrices without changing the four counts.
+optional_edges = [edge for edge in presets['contract'] if edge != ('archive','validate')]
+optional_result = e['run_student'](reference, optional_edges)
+assert optional_result['student_result'] == full_result['student_result']
+assert optional_result['selected_edge_count'] == 11
+assert optional_result['student_graph']['adjacency'] != full_result['student_graph']['adjacency']
+
+# Incorrect student values stay visible and cannot produce a trusted design verdict.
+wrong_source = reference.replace("sum((r['owner'], r['id']) not in edges for r in responsibilities)", '0')
+wrong_result = e['run_student'](wrong_source, user_edges)
+assert wrong_result['student_result']['missing_owners'] == 0
+assert wrong_result['expected_result']['missing_owners'] == 1
+assert wrong_result['design_result'] is None
+assert not all(check['passed'] for check in wrong_result['checks'])
+json.dumps([user_result, fixed_result, optional_result, wrong_result], allow_nan=False)
 for source in [
     reference.replace('a[i, j] = a[j, i] = 1', 'a[i, j] = 1'),
     reference.replace('np.diag(adjacency.sum(axis=1)) - adjacency', 'np.diag(adjacency.sum(axis=1)) + adjacency'),
