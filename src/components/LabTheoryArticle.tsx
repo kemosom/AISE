@@ -688,7 +688,7 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
               MAI5124 Laboratory Module
             </span>
             <span>•</span>
-            <span className="text-slate-500 font-mono">Lab {String(manifest.labNumber).padStart(2, '0')}</span>
+            <span className="text-slate-500 font-mono">{manifest.combinedLabNumbers ? 'Labs '+manifest.combinedLabNumbers.map(n=>String(n).padStart(2,'0')).join(' + ') : 'Lab '+String(manifest.labNumber).padStart(2, '0')}</span>
             <span>•</span>
             <span className="text-slate-500 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
@@ -927,7 +927,9 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
                     ? 'Generate four artefacts, test the sensor traces, calculate the metrics, and document the evidence.'
                     : manifest.labNumber === 6
                       ? 'Train the model, inspect the design graph, implement the Laplacian checks and report your evidence.'
-                      : 'Run the baseline, complete one safety function, run the tests, then document the result.'}
+                      : manifest.labNumber === 7
+                        ? 'Generate the watering controller, improve six tests, inspect the learned oracle and capture one labelled result.'
+                        : 'Run the baseline, complete one safety function, run the tests, then document the result.'}
               </p>
             </div>
             <button

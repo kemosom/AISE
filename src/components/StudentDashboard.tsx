@@ -24,6 +24,7 @@ export interface LabTaskDetail {
 export interface LabSummary {
   id: string;
   labNumber: number;
+  combinedLabNumbers?: number[];
   week: number;
   title: string;
   shortDescription: string;
@@ -251,7 +252,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <span className="font-mono text-xs text-slate-500">
                       {isExam
                         ? 'EXAM'
-                        : `LAB ${String(lab.labNumber).padStart(2, '0')}`}
+                        : lab.combinedLabNumbers ? `LABS ${lab.combinedLabNumbers.map(n => String(n).padStart(2, '0')).join(' + ')}` : `LAB ${String(lab.labNumber).padStart(2, '0')}`}
                     </span>
                     {lab.estimatedDuration && (
                       <div className="mt-2 inline-flex items-center gap-1 text-[11px] text-slate-400">

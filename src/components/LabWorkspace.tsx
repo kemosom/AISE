@@ -23,6 +23,7 @@ import { LabTheoryArticle } from './LabTheoryArticle';
 import { LabStepsPanel } from './LabStepsPanel';
 import { Lab02SpotifyCasePanel } from './Lab02SpotifyCasePanel';
 import { Lab03TikTokCasePanel } from './Lab03TikTokCasePanel';
+import { Lab78Studio } from './Lab78Studio';
 import { Lab06Studio } from './Lab06Studio';
 import { Lab04Notebook } from './Lab04Notebook';
 import { Lab04Theory } from './Lab04Theory';
@@ -98,7 +99,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   const useLocalPersistence = user.id === 'open-student';
   // A versioned Lab 02 store avoids restoring files from its retired ML activity.
   const localKey = (kind: string) =>
-    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' ? 'v3' : 'v2'}:${labId}:${kind}`;
+    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' || labId === 'lab07-software-auto-generation' ? 'v3' : 'v2'}:${labId}:${kind}`;
 
   const readLocal = async <T,>(kind: string): Promise<T | null> => {
     if (!useLocalPersistence) return null;
@@ -179,7 +180,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           throw new Error('Laboratory module not found.');
         }
 
-        if (loadedManifest.labNumber > 6 && !isInstructorPreview) {
+        if (loadedManifest.labNumber > 7 && !isInstructorPreview) {
           throw new Error('This laboratory is not released yet.');
         }
 
@@ -254,7 +255,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
     setFiles(updated);
     setCodeSaveStatus('Saving...');
 
-    if (labId === 'lab06-software-fusion' && useLocalPersistence) {
+    if (['lab06-software-fusion','lab07-software-auto-generation'].includes(labId) && useLocalPersistence) {
       void writeLocal('files', updated).then(() => setCodeSaveStatus('Saved')).catch(() => setCodeSaveStatus('Save failed'));
       setTestStats(null);
       return;
@@ -516,7 +517,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
   const handleOpenVerification = () => {
     setViewMode('code');
-    if (labId !== 'lab06-software-fusion') setIsTestHarnessOpen(true);
+    if (!['lab06-software-fusion','lab07-software-auto-generation'].includes(labId)) setIsTestHarnessOpen(true);
   };
 
   if (loading) {
@@ -562,7 +563,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
           <div className="flex items-center space-x-2">
             <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
-              Lab {String(manifest.labNumber).padStart(2, '0')}
+              {manifest.combinedLabNumbers ? 'Labs '+manifest.combinedLabNumbers.map(n=>String(n).padStart(2,'0')).join(' + ') : 'Lab '+String(manifest.labNumber).padStart(2, '0')}
             </span>
             <h1 className="text-xs font-bold text-slate-900 truncate max-w-sm sm:max-w-md">
               {manifest.title}
@@ -665,7 +666,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* Only show execution controls when coding */}
         <div className="flex items-center gap-2">
-          {viewMode === 'code' && labId !== 'lab06-software-fusion' && (
+          {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation'].includes(labId) && (
             <>
               <button
                 onClick={handleResetStarterCode}
@@ -759,6 +760,18 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           />
         )}
 
+        {viewMode === 'code' && labId === 'lab07-software-auto-generation' && (
+          <Lab78Studio
+            source={files.find(file => file.name === 'student_greenhouse.py')?.content ?? manifest.starterFiles[0].content}
+            onSourceChange={handleContentChange}
+            isInstructorPreview={isInstructorPreview}
+            onOpenReport={() => setViewMode('report')}
+            onAttachEvidence={handleAddOutputToReport}
+            onVerification={(passed,total) => setTestStats({passed,total})}
+            onInvalidateVerification={() => setTestStats(null)}
+          />
+        )}
+
         {viewMode === 'code' && labId === 'lab06-software-fusion' && (
           <Lab06Studio
             source={files.find(file => file.name === 'student_design.py')?.content ?? manifest.starterFiles[0].content}
@@ -774,7 +787,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
         )}
 
         {/* VIEW 2: CODE WORKSPACE */}
-        {viewMode === 'code' && labId !== 'lab06-software-fusion' && (
+        {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation'].includes(labId) && (
           <div className="h-full flex overflow-hidden bg-slate-950">
             <div className="flex-1 min-w-0 h-full">
               <MonacoEditorPanel
@@ -825,6 +838,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
             <ReportWorkspace
               labId={labId}
               labNumber={manifest.labNumber}
+              combinedLabNumbers={manifest.combinedLabNumbers}
               labTitle={manifest.title}
               user={user}
               reportState={reportState}

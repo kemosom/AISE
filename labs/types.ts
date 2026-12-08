@@ -79,6 +79,7 @@ export interface LabCourseAlignment {
 export interface LabManifest {
   id: string;
   labNumber: number;
+  combinedLabNumbers?: number[];
   week: number;
   title: string;
   shortDescription: string;

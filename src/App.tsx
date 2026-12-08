@@ -79,12 +79,13 @@ export default function App() {
       const manifests = LabRegistry.getAllLabs();
 
       const summaries: LabSummary[] = manifests.map((manifest) => {
-        // Labs 01 through 06 are released to students.
-        const isUnlocked = manifest.labNumber <= 6;
+        // Labs 01 through 08 are released to students.
+        const isUnlocked = manifest.labNumber <= 7;
 
         return {
           id: manifest.id,
           labNumber: manifest.labNumber,
+          combinedLabNumbers: manifest.combinedLabNumbers,
           week: manifest.week,
           title: manifest.title,
           shortDescription: manifest.shortDescription,

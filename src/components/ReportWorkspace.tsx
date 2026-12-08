@@ -36,6 +36,7 @@ export interface ReportState {
 interface ReportWorkspaceProps {
   labId: string;
   labNumber: number;
+  combinedLabNumbers?: number[];
   labTitle: string;
   user: AuthUserPublic;
   reportState: ReportState;
@@ -51,6 +52,7 @@ interface ReportWorkspaceProps {
 export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
   labId,
   labNumber,
+  combinedLabNumbers,
   labTitle,
   user,
   reportState,
@@ -62,6 +64,7 @@ export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
   previewMode = false,
   sectionPrompts,
 }) => {
+  const labLabel = combinedLabNumbers ? `Labs ${combinedLabNumbers.map(n => String(n).padStart(2, '0')).join(' + ')}` : `Lab ${String(labNumber).padStart(2, '0')}`;
   const [activeSectionId, setActiveSectionId] = useState(
     reportState.sections[0]?.id || 'objective'
   );
@@ -151,6 +154,7 @@ export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
       courseCode: 'MAI5124',
       courseTitle: 'AI in Software Engineering',
       labNumber,
+      combinedLabNumbers,
       labTitle,
       studentName,
       studentId,
@@ -168,10 +172,8 @@ export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
     const cleanId =
       studentId.replace(/[^a-zA-Z0-9]/g, '_') || 'Submission';
 
-    const fileName = `MAI5124_Lab${String(labNumber).padStart(
-      2,
-      '0'
-    )}_${cleanId}_${cleanName}.docx`;
+    const labFileLabel = combinedLabNumbers ? `Labs${combinedLabNumbers.map(n => String(n).padStart(2, '0')).join('_')}` : `Lab${String(labNumber).padStart(2, '0')}`;
+    const fileName = `MAI5124_${labFileLabel}_${cleanId}_${cleanName}.docx`;
 
     return { blob, fileName, studentName, studentId };
   };
@@ -282,7 +284,7 @@ export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
             <span>Academic Laboratory Report</span>
             <span>•</span>
             <span className="text-slate-500 font-mono">
-              Lab {String(labNumber).padStart(2, '0')}
+              {labLabel}
             </span>
           </div>
           <h2 className="text-sm font-bold text-slate-900">{reportState.title}</h2>
@@ -590,7 +592,7 @@ export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
                   MAI5124 AI in Software Engineering
                 </div>
                 <h1 className="text-base font-bold text-slate-900 mt-1">
-                  Lab {String(labNumber).padStart(2, '0')}: {labTitle}
+                  {labLabel}: {labTitle}
                 </h1>
                 <div className="text-slate-500 mt-1">
                   Author: {reportState.studentName || 'Open Access Student'} | Student ID:{' '}

@@ -1,3 +1,4 @@
+import { lab78Manifest } from './lab07-08-greenhouse/manifest';
 import { lab06Manifest } from './lab06-software-fusion/manifest';
 import lab05Manifest from './lab05-artifact-generation/manifest.json';
 import type { LabManifest, LabTaskItem } from './types';
@@ -54,20 +55,7 @@ export const LAB_TASKS_CATALOG: Record<string, LabTaskItem[]> = {
   ],
   'lab05-artifact-generation': [],
   'lab06-software-fusion': lab06Manifest.tasks || [],
-  'lab07-software-auto-generation': [
-    { id: 'l7-t1', title: 'LTL Safety Specification', description: 'Formalize safety and liveness constraints in temporal logic', category: 'code' },
-    { id: 'l7-t2', title: 'State Machine Controller Synthesis', description: 'Generate correct-by-construction finite state controllers', category: 'design' },
-    { id: 'l7-t3', title: 'Cyber-Physical Loop Simulation', description: 'Execute closed-loop sensor/actuator simulation', category: 'code' },
-    { id: 'l7-t4', title: 'Temporal Safety Verification', description: 'Verify zero deadlocks and hazard state mitigation', category: 'test' },
-    { id: 'l7-t5', title: 'Technical Report & Final Submission', description: 'Analyze real-time performance and submit lab report', category: 'submission' },
-  ],
-  'lab08-ai-software-testing': [
-    { id: 'l8-t1', title: 'Metamorphic Relation Construction', description: 'Define input transformation invariants without ground-truth oracles', category: 'code' },
-    { id: 'l8-t2', title: 'Predictive Oracle Model Training', description: 'Train differential classifier to identify subtle anomalies', category: 'code' },
-    { id: 'l8-t3', title: 'Mutation & Fault Invariant Testing', description: 'Evaluate test suite sensitivity against synthetic mutants', category: 'design' },
-    { id: 'l8-t4', title: 'Automated Oracle Verification', description: 'Run automated test harness to measure mutation score', category: 'test' },
-    { id: 'l8-t5', title: 'Technical Report & Final Submission', description: 'Author empirical evaluation of oracle quality and submit', category: 'submission' },
-  ],
+  'lab07-software-auto-generation': lab78Manifest.tasks || [],
   'lab09-risk-based-testing': [
     { id: 'l9-t1', title: 'Software Risk Matrix Construction', description: 'Quantify failure probabilities and operational impact scores', category: 'code' },
     { id: 'l9-t2', title: 'Bayesian Belief Network Graph', description: 'Model probabilistic fault propagation across modules', category: 'design' },
@@ -261,41 +249,8 @@ labRegistryMap.set('lab05-artifact-generation', lab05Manifest as LabManifest);
 // Lab 06 runs actual browser Python training and graph verification.
 labRegistryMap.set('lab06-software-fusion', lab06Manifest);
 
-// Lab 07
-labRegistryMap.set(
-  'lab07-software-auto-generation',
-  createLabShell(
-    'lab07-software-auto-generation',
-    7,
-    7,
-    'AI-Based Software Auto-Generation for Cyber-Physical Applications',
-    'Synthesize controller logic and real-time state machines for embedded cyber-physical systems.',
-    [
-      'Formulate temporal logic specifications (LTL) for cyber-physical safety bounds.',
-      'Synthesize correct-by-construction finite state machines.',
-      'Simulate sensor-actuator feedback control loops.',
-    ],
-    `# Lab 07: Cyber-Physical Controller Auto-Generation\nprint("CPS Controller Synthesis Environment Loaded.")\n`
-  )
-);
-
-// Lab 08
-labRegistryMap.set(
-  'lab08-ai-software-testing',
-  createLabShell(
-    'lab08-ai-software-testing',
-    8,
-    8,
-    'AI for Software Testing and Machine-Learned Test Oracles',
-    'Train predictive test oracles and generate edge-case invariant inputs using evolutionary algorithms.',
-    [
-      'Construct metamorphic test relations for programs lacking ground-truth oracles.',
-      'Train differential machine learning models to detect subtle output anomalies.',
-      'Measure mutation score and branch coverage across synthetic test suites.',
-    ],
-    `# Lab 08: AI-Assisted Test Oracles\nprint("Machine-Learned Test Oracle Harness Running.")\n`
-  )
-);
+// Labs 07 and 08 share one complete controller-generation and testing practical.
+labRegistryMap.set('lab07-software-auto-generation', lab78Manifest);
 
 // Lab 09
 labRegistryMap.set(

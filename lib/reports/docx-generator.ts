@@ -21,6 +21,7 @@ export interface DocxReportInput {
   courseCode: string;
   courseTitle: string;
   labNumber: number;
+  combinedLabNumbers?: number[];
   labTitle: string;
   studentName: string;
   studentId?: string;
@@ -120,7 +121,7 @@ export async function generateDocxReport(input: DocxReportInput): Promise<Blob> 
             spacing: { before: 120, after: 240 },
             children: [
               new TextRun({
-                text: `Lab ${String(input.labNumber).padStart(2, '0')}: ${input.labTitle}`,
+                text: `${input.combinedLabNumbers ? 'Labs '+input.combinedLabNumbers.map(n => String(n).padStart(2, '0')).join(' + ') : 'Lab '+String(input.labNumber).padStart(2, '0')}: ${input.labTitle}`,
                 font: 'Arial',
                 size: 36, // 18pt
                 bold: true,
