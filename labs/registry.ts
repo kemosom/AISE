@@ -1,4 +1,4 @@
-import { lab78Manifest } from './lab07-08-greenhouse/manifest';
+import { lab78Manifest } from './lab07-08-smart-room/manifest';
 import { lab06Manifest } from './lab06-software-fusion/manifest';
 import lab05Manifest from './lab05-artifact-generation/manifest.json';
 import type { LabManifest, LabTaskItem } from './types';

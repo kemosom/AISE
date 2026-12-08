@@ -99,7 +99,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   const useLocalPersistence = user.id === 'open-student';
   // A versioned Lab 02 store avoids restoring files from its retired ML activity.
   const localKey = (kind: string) =>
-    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' || labId === 'lab07-software-auto-generation' ? 'v3' : 'v2'}:${labId}:${kind}`;
+    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' || labId === 'lab07-software-auto-generation' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' ? 'v3' : 'v2'}:${labId}:${kind}`;
 
   const readLocal = async <T,>(kind: string): Promise<T | null> => {
     if (!useLocalPersistence) return null;
@@ -762,7 +762,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {viewMode === 'code' && labId === 'lab07-software-auto-generation' && (
           <Lab78Studio
-            source={files.find(file => file.name === 'student_greenhouse.py')?.content ?? manifest.starterFiles[0].content}
+            source={files.find(file => file.name === 'student_room.py')?.content ?? manifest.starterFiles[0].content}
             onSourceChange={handleContentChange}
             isInstructorPreview={isInstructorPreview}
             onOpenReport={() => setViewMode('report')}

@@ -928,7 +928,7 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
                     : manifest.labNumber === 6
                       ? 'Train the model, inspect the design graph, implement the Laplacian checks and report your evidence.'
                       : manifest.labNumber === 7
-                        ? 'Generate the watering controller, improve six tests, inspect the learned oracle and capture one labelled result.'
+                        ? 'Replay the real room recordings, implement the timed service, compare eight scenario tests and review the release evidence.'
                         : 'Run the baseline, complete one safety function, run the tests, then document the result.'}
               </p>
             </div>
