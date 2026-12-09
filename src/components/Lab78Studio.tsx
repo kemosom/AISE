@@ -7,6 +7,7 @@ import planning from '../../labs/lab07-08-amazon/lab78_planning.py?raw';
 import testing from '../../labs/lab07-08-amazon/lab78_testing.py?raw';
 import engine from '../../labs/lab07-08-amazon/lab78_engine.py?raw';
 import baselineSource from '../../labs/lab07-08-amazon/dispatcher.py?raw';
+import starterTests from '../../labs/lab07-08-amazon/test_dispatcher.py?raw';
 import serviceServer from '../../labs/lab07-08-amazon/service/server.py?raw';
 import servicePage from '../../labs/lab07-08-amazon/service/service.html?raw';
 import serviceVerifier from '../../labs/lab07-08-amazon/service/verify_service.py?raw';
@@ -45,7 +46,10 @@ type ModelRun={route_id:string;data_sha256:string;engine_version:number;complete
 type HttpCheck={name:string;passed:boolean;error?:string;details?:Record<string,unknown>};
 type HttpReport={schema_version:number;kind:string;completed_at:string;fingerprint:{source_sha256:string;tests_sha256:string;mission_sha256:string;route_id:string;server_sha256:string};checks:HttpCheck[];passed:number;total:number;http_requests:number;functional_ok:boolean;tests_count:number;release_ready:boolean;mutation:{suite:string;scenarios:number;events:number;found:number;total_faults:number;detected:string[];witnesses:unknown[]}[]|null};
 type HttpEvidence={mode:string;template_version:number;report:HttpReport};
-type Props={source:string;testsSource:string;onSourceChange:(source:string)=>void;onTestsChange:(source:string)=>void;isInstructorPreview?:boolean;onOpenReport:()=>void;onAttachEvidence:(text:string)=>void;onVerification:(passed:number,total:number)=>void;onInvalidateVerification:()=>void};
+type StudioWorkspace={settings:Settings;result:Result|null;stamp:string;guide_step:number;guide_version:number;http_evidence:HttpEvidence|null;http_baseline:HttpEvidence|null;baseline_evidence:BaselineEvidence|null;model_runs:ModelRun[]};
+type ResetBackup={version:1;source:string;testsSource:string;workspace:StudioWorkspace};
+type Props={source:string;testsSource:string;onSourceChange:(source:string)=>void;onTestsChange:(source:string)=>void;onReplaceFiles:(source:string,tests:string)=>Promise<void>;isInstructorPreview?:boolean;onOpenReport:()=>void;onAttachEvidence:(text:string)=>void;onVerification:(passed:number,total:number)=>void;onInvalidateVerification:()=>void};
+const defaultSettings:Settings={route_id:dataset.scenarios[0].route_id,beam_width:24,late_penalty:5,quality_weight:0,capacity_fraction:1,strict_windows:false,seed:17,depth:4,replay:'retry'};
 const primary='rounded-lg bg-blue-900 px-4 py-2.5 text-base font-semibold text-white disabled:opacity-50';
 const secondary='rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-base font-medium text-slate-800 disabled:opacity-50';
 const input='rounded-lg border border-slate-300 bg-white px-3 py-2 text-base';
@@ -96,10 +100,12 @@ Current dispatcher.py:
 `;
 const hashText=async(text:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text.replace(/\r\n/g,'\n'))))).map(byte=>byte.toString(16).padStart(2,'0')).join('');
 
-export function Lab78Studio({source,testsSource,onSourceChange,onTestsChange,isInstructorPreview,onOpenReport,onAttachEvidence,onVerification,onInvalidateVerification}:Props){
+export function Lab78Studio({source,testsSource,onSourceChange,onTestsChange,onReplaceFiles,isInstructorPreview,onOpenReport,onAttachEvidence,onVerification,onInvalidateVerification}:Props){
   const storageKey='aise:lab78:amazon:v1:'+(isInstructorPreview?'instructor':'student');
+  const backupKey=storageKey+':before-reset';
   const [saved]=useState(()=>{try{return JSON.parse(localStorage.getItem(storageKey)||'{}');}catch{return {};}});
-  const [settings,setSettings]=useState<Settings>(saved.settings??{route_id:dataset.scenarios[0].route_id,beam_width:24,late_penalty:5,quality_weight:0,capacity_fraction:1,strict_windows:false,seed:17,depth:4,replay:'retry'});
+  const [resetBackup,setResetBackup]=useState<ResetBackup|null>(()=>{try{const value=JSON.parse(localStorage.getItem(backupKey)||'null');return value?.version===1&&typeof value.source==='string'&&typeof value.testsSource==='string'&&value.workspace?.settings&&Number.isInteger(value.workspace.guide_step)?value:null;}catch{return null;}});
+  const [settings,setSettings]=useState<Settings>(saved.settings??defaultSettings);
   const [result,setResult]=useState<Result|null>(saved.result??null),[stamp,setStamp]=useState(saved.stamp??'');
   const [step,setStep]=useState<number>(saved.guide_version===3&&Number.isInteger(saved.guide_step)?Math.max(0,Math.min(5,saved.guide_step)):0);
   const [baselineEvidence,setBaselineEvidence]=useState<BaselineEvidence|null>(saved.baseline_evidence??null);
@@ -120,6 +126,35 @@ export function Lab78Studio({source,testsSource,onSourceChange,onTestsChange,isI
   useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify({settings,result,stamp,guide_step:step,guide_version:3,http_evidence:httpEvidence,http_baseline:httpBaseline,baseline_evidence:baselineEvidence,model_runs:modelRuns}));setStorageError(false);}catch{setStorageError(true);}},[settings,result,stamp,step,baselineEvidence,modelRuns,httpEvidence,httpBaseline,storageKey]);
   useEffect(()=>{if(!playing||!current||!result?.ok)return;const timer=setInterval(()=>setAt(i=>{if(i>=result.replay.rows.length-1){setPlaying(false);return i;}return i+1;}),140);return()=>clearInterval(timer);},[playing,current,result]);
   const stop=()=>{worker.current?.terminate();worker.current=null;if(pending.current){clearTimeout(pending.current.timer);pending.current.reject(new Error('Python execution stopped.'));pending.current=null;}};
+  const restoreWorkspace=(value:StudioWorkspace)=>{
+    setSettings(value.settings);setResult(value.result);setStamp(value.stamp);setStep(value.guide_step);
+    setHttpEvidence(value.http_evidence);setHttpBaseline(value.http_baseline);setBaselineEvidence(value.baseline_evidence);setModelRuns(value.model_runs);
+    setPlaying(false);setAt(0);setFailureIndex(0);setFault('retry');setMapOrder('selected');setError('');setImportError('');setCopyStatus('');
+    onInvalidateVerification();scroller.current?.scrollTo({top:0,behavior:'smooth'});
+  };
+  const resetLab=async()=>{
+    if(busy)return;
+    const backup:ResetBackup={version:1,source,testsSource,workspace:{settings,result,stamp,guide_step:step,guide_version:3,http_evidence:httpEvidence,http_baseline:httpBaseline,baseline_evidence:baselineEvidence,model_runs:modelRuns}};
+    const fresh:StudioWorkspace={settings:{...defaultSettings},result:null,stamp:'',guide_step:0,guide_version:3,http_evidence:null,http_baseline:null,baseline_evidence:null,model_runs:[]};
+    setBusy(true);stop();
+    try{
+      await onReplaceFiles(baselineSource,starterTests);
+      setResetBackup(backup);restoreWorkspace(fresh);
+      let savedBackup=true;
+      try{localStorage.setItem(storageKey,JSON.stringify(fresh));localStorage.setItem(backupKey,JSON.stringify(backup));}catch{savedBackup=false;setStorageError(true);}
+      setStatus('Starter code and two tests restored. Old results cleared. Click Build baseline project to begin.'+(savedBackup?'':' Undo reset is available until you close this page.'));
+    }catch(reason){setError('The reset could not be saved. Your previous files were kept. '+String(reason));}finally{setBusy(false);}
+  };
+  const undoReset=async()=>{
+    if(busy||!resetBackup)return;
+    setBusy(true);stop();
+    try{
+      await onReplaceFiles(resetBackup.source,resetBackup.testsSource);
+      restoreWorkspace(resetBackup.workspace);setResetBackup(null);
+      try{localStorage.removeItem(backupKey);}catch{setStorageError(true);}
+      setStatus('Your previous code, tests and saved results were restored.');
+    }catch(reason){setError('The previous files could not be restored. '+String(reason));}finally{setBusy(false);}
+  };
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;stop();};},[]);
   const execute=(request:unknown):Promise<Result>=>{
     if(!worker.current){
@@ -272,6 +307,11 @@ export function Lab78Studio({source,testsSource,onSourceChange,onTestsChange,isI
   const httpView=currentHttp?<section className={panel}><h3 className="text-lg font-semibold">Local service: {currentHttp.passed}/{currentHttp.total} checks passed</h3><p className="mt-2 leading-7">{currentHttp.http_requests} actual HTTP requests. Recorded {currentHttp.completed_at}. Code and mission fingerprints match this build.</p><div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b"><th className="py-2">Check</th><th>Result</th></tr></thead><tbody>{currentHttp.checks.map(check=><tr key={check.name} className="border-b"><td className="py-3 pr-4">{check.name}{check.error&&<p className="mt-1 text-sm text-red-800">{check.error}</p>}</td><td className={check.passed?'text-emerald-800':'text-red-800'}>{check.passed?'PASS':'FAIL'}</td></tr>)}</tbody></table></div>{currentHttp.mutation&&<><h4 className="mt-5 font-semibold">Test inputs against eight faulty HTTP services</h4><table className="mt-3 w-full text-left"><thead><tr className="border-b"><th className="py-2">Inputs</th><th>Scenarios</th><th>Events</th><th>Faults detected</th></tr></thead><tbody>{currentHttp.mutation.map(row=><tr key={row.suite} className="border-b"><td className="py-3">{row.suite==='manual'?'Your tests':'Search-generated tests'}</td><td>{row.scenarios}</td><td>{row.events}</td><td>{row.found}/{row.total_faults}</td></tr>)}</tbody></table>{currentHttp.mutation.map(row=><details className="mt-3" key={row.suite}><summary className="cursor-pointer font-medium">Inspect {row.suite} fault evidence</summary><pre className="mt-3 max-h-80 overflow-auto rounded bg-slate-950 p-4 text-sm leading-6 text-slate-100">{JSON.stringify(row.witnesses,null,2)}</pre></details>)}</>}</section>:null;
   return <div ref={scroller} className="h-full overflow-y-auto bg-slate-50 text-base text-slate-800"><div className="mx-auto max-w-7xl px-4 py-7 sm:px-8">
     <header className="mb-6"><p className="text-sm font-semibold text-blue-900">Labs 07 + 08 · Amazon delivery case</p><h2 className="mt-2 text-3xl font-semibold text-slate-950">Build and test a delivery service</h2><p className="mt-3 max-w-4xl leading-7">Build a delivery mission, run its API and dashboard, edit two Python files, then test the updated service. Follow the steps below. Use Python 3.10 or newer on your computer.</p></header>
+    <section aria-label="Restart this lab" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <button className={secondary} disabled={busy} onClick={resetLab}>Reset lab</button>
+      {resetBackup&&<button className={secondary} disabled={busy} onClick={undoReset}>Undo reset</button>}
+      <p className="max-w-3xl text-sm leading-6">Reset restores both starter files, clears saved runs and returns to Step 1. Your report is kept. Use Undo reset to restore your previous work.</p>
+    </section>
     <div className="grid items-start gap-6 lg:grid-cols-[190px_minmax(0,1fr)]"><nav aria-label="Laboratory steps" className="grid grid-cols-2 gap-2 lg:sticky lg:top-0 lg:grid-cols-1">{guideSteps.map((item,index)=><button key={item.short} type="button" aria-current={step===index?'step':undefined} disabled={busy} className={'flex items-center gap-3 rounded-lg border px-3 py-3 text-left text-base disabled:opacity-50 '+(step===index?'border-blue-900 bg-blue-900 font-semibold text-white':'border-slate-200 bg-white text-slate-700')} onClick={()=>go(index)}><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border">{index+1}</span>{item.short}</button>)}</nav>
     <main className="min-w-0 space-y-5" aria-labelledby="amazon-step-heading"><div><p className="text-sm font-semibold text-blue-900">Step {step+1} of 6 · {guideSteps[step].time}</p><h2 id="amazon-step-heading" ref={stepHeading} tabIndex={-1} className="mt-2 text-2xl font-semibold text-slate-950 focus:outline-none">{guideSteps[step].title}</h2></div>
     {storageError&&<p className="rounded-lg bg-amber-50 p-4 text-amber-950">Browser saving is unavailable. Download your project before closing the page.</p>}

@@ -293,6 +293,27 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
     void save.then(() => setCodeSaveStatus('Saved')).catch(() => setCodeSaveStatus('Save failed'));
   };
 
+  const handleAmazonFilesReplace = async (source: string, tests: string) => {
+    const contents: Record<string, string> = {'dispatcher.py': source, 'test_dispatcher.py': tests};
+    const updated = files.map(file => contents[file.name] === undefined ? file : {...file, content: contents[file.name]});
+    for (const [name, content] of Object.entries(contents)) {
+      if (!updated.some(file => file.name === name)) updated.push({name, language: 'python', content});
+    }
+    setCodeSaveStatus('Saving...');
+    try {
+      if (useLocalPersistence) await writeLocal('files', updated);
+      else await apiClient.post(`/api/workspaces/${labId}`, {files: updated});
+      setFiles(updated);
+      setActiveFileIndex(0);
+      setExecResult(null);
+      setTestStats(null);
+      setCodeSaveStatus('Saved');
+    } catch (error) {
+      setCodeSaveStatus('Save failed');
+      throw error;
+    }
+  };
+
   const handleAddFile = (fileName: string) => {
     const newFile: EditorFile = {
       name: fileName,
@@ -777,6 +798,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
             testsSource={files.find(file => file.name === 'test_dispatcher.py')?.content ?? manifest.starterFiles[1].content}
             onSourceChange={value => handleAmazonFileChange('dispatcher.py', value)}
             onTestsChange={value => handleAmazonFileChange('test_dispatcher.py', value)}
+            onReplaceFiles={handleAmazonFilesReplace}
             isInstructorPreview={isInstructorPreview}
             onOpenReport={() => setViewMode('report')}
             onAttachEvidence={handleAddOutputToReport}
