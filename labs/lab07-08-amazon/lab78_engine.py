@@ -117,7 +117,8 @@ def experiment(request,text,metadata,baseline_source):
     selected=planning['selected']
     stop_rows={s['id']:s for s in scenario['stops']}
     mission=dict(route_id=route_id,ordered_stops=selected['sequence'],packages_by_stop={s:[p['id'] for p in stop_rows[s]['packages']] for s in selected['sequence']},
-                 departure_utc=scenario['departure_utc'],station_id=scenario['station_id'],capacity_cm3=planning['capacity_cm3'])
+                 departure_utc=scenario['departure_utc'],station_id=scenario['station_id'],capacity_cm3=planning['capacity_cm3'],
+                 coordinates=[dict(id=s['id'],lat=s['lat'],lon=s['lon']) for s in scenario['stops']])
     try:
         service,generated=compile_release(source,mission)
         baseline,_=compile_release(baseline_source,mission)
@@ -157,6 +158,7 @@ def experiment(request,text,metadata,baseline_source):
     snapshot=dict(schema_version=3,case='Amazon delivery dispatcher',mode=mode,route_id=route_id,date=scenario['date'],depot=scenario['depot'],spec=spec,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),tests_sha256=hashlib.sha256(request['tests_source'].encode()).hexdigest(),
         data_sha256=metadata['bundle_sha256'],generated_sha256=generated['sha256'],seed=seed,depth=depth,
+        mission_sha256=hashlib.sha256(json.dumps(mission,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest(),
         planning={key:compact_plan(planning[key]) for key in ['nearest','historical','selected']},
         search=dict(expanded=planning['expanded'],edges=planning['edges'],completed_candidates=planning['completed_candidates']),
         unit=dict(count=unit['count'],passed=unit['passed'],failures=unit['failures']),
@@ -185,6 +187,9 @@ Data licence: CC BY-NC4.0, https://creativecommons.org/licenses/by-nc/4.0/.
 The source coordinates are anonymized. Travel times are historical estimates and package service times are planned values.
 Returning to the station is a stated analysis convention. Event traces and software faults are constructed lab tests.
 '''} )
+    project.update({'unit_mission.json':json.dumps(fixture,indent=2),
+        'manual_http_cases.json':json.dumps(unit['captured'],indent=2),
+        'generated_http_cases.json':json.dumps(generated_cases,indent=2)})
     replay_summary=dict(variant=variant,rows=[dict(event=row['event'],before=compact_state(row['before']),state=compact_state(row['state']),
         expected=compact_state(row['expected']),problems=row['problems']) for row in replay['rows']],
         failure_count=len(replay['failures']),failures=replay['failures'][:3],final=compact_state(replay['state']))

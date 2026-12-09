@@ -1,35 +1,64 @@
-# A delivery update went wrong
+# Build and test a delivery service
 
-Your team is preparing a delivery dispatcher using a real Amazon route. A customer says their package is still waiting, although the system has moved to the next stop. You must reproduce the fault, write tests, repair the program and explain whether you would release it.
+A delivery company needs to receive driver updates and keep an accurate package record. Repeated confirmations must count once. Failed attempts must leave packages pending. Records must remain after a restart.
 
-Read the Theory tab and watch the video first. Then open Code. The Code tab contains the complete lab sheet beside each activity. Work through its seven numbered steps using Previous and Next. Allow about two hours, including the theory and video.
+Use Python 3.10 or newer. No extra packages are required. Read the Theory tab, then follow these six steps in Code. Allow about two hours.
 
-## 1. Your delivery mission
+## 1. Build and download
 
-Keep Case 1 selected and click **Build the baseline mission**. Inspect the stop count, package count, estimated duration and late packages. Compare the selected plan with the nearest-neighbor and historical orders. This step uses AI planning to produce the executable mission for Lab 7. The baseline contains intentional software defects; you will repair them later.
+Keep Case 1 selected. Click **Build baseline project**. Compare the selected route with the nearest-neighbor plan. Download the ZIP and extract it into a folder named delivery_baseline.
 
-## 2. Follow the failure
+## 2. Run the service
 
-Choose the confirmation retry and click **Run this failure**. Follow the messages and compare the expected state with the actual state. A repeated confirmation for Package A must leave Package B pending. Also inspect the failed-attempt replay. Explain which message caused incorrect progress.
+Open a terminal inside the extracted folder. On Windows, type cmd in the File Explorer address bar and press Enter. Run:
 
-## 3. Write the tests
+```text
+python server.py --db delivery.sqlite
+```
 
-Edit **test_dispatcher.py**. Add the retry test shown in Code, then write a failed-attempt test. Keep the two starter tests, giving at least four methods. You may add two more. Each method calls replay once with one to ten events. Click **Run my test file**. The new assertions should expose the faulty handler; inspect the failure before continuing.
+Open http://127.0.0.1:8765/driver and http://127.0.0.1:8765/dashboard in separate browser tabs. Click **Run retry check** on the driver page. Inspect the package ledger, stop index and HTTP response.
 
-## 4. Repair the dispatcher
+Open a second terminal in the same folder. Run:
 
-Edit **dispatcher.py**. Handle repeated package confirmations without counting them again. Record failed attempts without completing packages. Advance only when every package at the current stop has been delivered. Preserve the function interface and state fields. Click **Run my repaired dispatcher** until your tests, separate regressions and route replay pass.
+```text
+python verify_service.py --output baseline-service-results.json
+```
 
-## 5. Challenge your tests
+Import baseline-service-results.json into Step 2 on the website. Some checks should fail. Keep the file and one screenshot.
 
-Inspect the mutation comparison. The website executes eight deliberately faulty copies of your passing handler. Compare your test inputs with the search-generated inputs using the common contract checker. Inspect one detected fault and one gap. Improve a test if necessary, then rerun the repair step. Keep four to six methods.
+## 3. Edit the delivery rules
 
-## 6. Evaluate the learned model
+Edit apply_event in dispatcher.py on the website. Count a package once, including confirmations with new message IDs. Record failed attempts without completing the package. Advance only after all packages at the stop are delivered.
 
-Click **Train at depth 3**, then **Train at depth 6**, keeping the same seed. Both measured rows remain visible. Compare macro-F1, accuracy and Low-class recall. Inspect a model mistake. Explain why predicting a High-quality route cannot establish correct package accounting. These testing and model experiments complete Lab 8.
+Use the provided AI prompt if you need help. Review its patch before using it. Click **Check my changes** and resolve failures.
 
-## 7. Prepare your report
+## 4. Write and run tests
 
-Click **Run final release checks**, then **Attach release evidence to report** and **Download project ZIP**. The capture goes into report question 2. The export labels the current release, earlier baseline and depth-comparison measurements separately.
+Keep the two starter tests in test_dispatcher.py. Add the repeated-confirmation example and a failed-attempt test. You may ask AI to draft a test. Keep four to six methods, each with one replay call and at most ten events.
 
-Answer the four report questions in about 450–650 words altogether, excluding captured output and code. Download the Word report. Submit that report and the project ZIP through your class submission channel. The ZIP includes your handler, tests, generated program, mission, replay inputs and source patch.
+Click **Run my tests**. Fix failures, then download the updated ZIP.
+
+## 5. Check the updated service
+
+Extract the updated ZIP into a new folder named delivery_repaired. Stop the old server with Ctrl+C. Open a terminal in the new folder and run:
+
+```text
+python server.py --db repaired.sqlite
+```
+
+Reload the driver and dashboard pages. Repeat the retry check. Stop and start this server with the same command. Confirm that progress remains.
+
+In a second terminal in the new folder, run:
+
+```text
+python -m unittest -v
+python verify_service.py --output service-results.json
+```
+
+Import service-results.json into Step 5. Read the concurrent-request, restart and complete-route results. Compare your inputs with the search-generated inputs against eight faulty services. Explain one missed fault. Inspect the route-quality model and one prediction mistake in the expandable section.
+
+The verification script uses separate temporary databases. Your practice database is kept. Use python3 instead of python if required by your computer.
+
+## 6. Complete the report
+
+Attach your results to the report. Answer the four questions in about 450–650 words altogether. Include one driver/dashboard screenshot and explain how you used AI. Submit the Word report and final project ZIP with your code, tests and service-results.json.

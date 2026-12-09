@@ -6,8 +6,8 @@ import tests from './test_dispatcher.py?raw';
 
 export const lab78Manifest:LabManifest={
   id:'lab07-software-auto-generation',labNumber:7,combinedLabNumbers:[7,8],week:11,
-  title:'Amazon Delivery Software: Build, Test and Repair',
-  shortDescription:'Use real Amazon delivery routes to generate a dispatcher, implement safe event handling, write executable tests and review a learned route-quality oracle.',
+  title:'Amazon Delivery Service: Build and Test',
+  shortDescription:'Generate a delivery mission, run its API and dashboard, edit the handler with AI help and test saved records, concurrent updates and restart recovery.',
   estimatedDuration:'120 minutes',language:'python',runner:'pyodide',packages:['numpy'],
   features:{visualDesigner:false,blockly:false,functionPalette:false,testRunner:false,reportEditor:true,webPreview:false},
   video:{youtubeId:'k9KiFDz8UCE',title:'Last Mile Route Planning',credit:'Inside Amazon',
@@ -15,24 +15,23 @@ export const lab78Manifest:LabManifest={
     sourceUrl:'https://registry.opendata.aws/amazon-last-mile-challenges/'},
   learningOutcomes:[
     'Use AI planning on an industrial routing problem and generate executable dispatch software from the resulting plan.',
-    'Implement delivery-event state transitions and validate retry, failure and ordering requirements using executable tests.',
-    'Compare manual and search-generated tests, evaluate a learned quality oracle and justify a software release decision.',
+    'Implement delivery-event rules and verify actual HTTP requests, concurrent updates and database recovery after restart.',
+    'Review AI-assisted code changes, compare manual and search-generated tests and justify a software release decision.',
   ],
   tasks:[
-    {id:'amazon-guide-1',title:'1. Your delivery mission',description:'In Code, build the baseline mission and compare the real route plans.',category:'analysis',action:'code'},
-    {id:'amazon-guide-2',title:'2. Follow the failure',description:'Replay repeated confirmations and failed attempts. Compare the expected and actual states.',category:'test',action:'code'},
-    {id:'amazon-guide-3',title:'3. Write the tests',description:'Edit test_dispatcher.py and run four to six executable tests against the faulty handler.',category:'code',action:'code'},
-    {id:'amazon-guide-4',title:'4. Repair the dispatcher',description:'Edit dispatcher.py and rerun until the functional checks pass.',category:'code',action:'code'},
-    {id:'amazon-guide-5',title:'5. Challenge your tests',description:'Compare manual and search-generated inputs on eight deliberately faulty releases.',category:'analysis',action:'code'},
-    {id:'amazon-guide-6',title:'6. Evaluate the learned model',description:'Train at depths 3 and 6 with the same seed. Compare the measured results and inspect a mistake.',category:'analysis',action:'code'},
-    {id:'amazon-guide-7',title:'7. Prepare your report',description:'Run final checks, attach the evidence, download the project and answer the four report questions.',category:'report',action:'report'},
+    {id:'amazon-service-1',title:'1. Build and download',description:'Build the baseline mission and download the runnable delivery service.',category:'analysis',action:'code'},
+    {id:'amazon-service-2',title:'2. Run the service',description:'Open the driver and dashboard, run the retry check and import baseline service results.',category:'test',action:'code'},
+    {id:'amazon-service-3',title:'3. Edit the delivery rules',description:'Use AI if needed to update dispatcher.py. Review and test the patch.',category:'code',action:'code'},
+    {id:'amazon-service-4',title:'4. Write and run tests',description:'Add repeated-confirmation and failed-attempt tests, then download the updated project.',category:'code',action:'code'},
+    {id:'amazon-service-5',title:'5. Check the updated service',description:'Verify actual HTTP requests, database persistence, concurrency and generated test inputs.',category:'test',action:'code'},
+    {id:'amazon-service-6',title:'6. Complete the report',description:'Attach the results and submit the report with the final project ZIP.',category:'report',action:'report'},
   ],
   starterFiles:[{name:'dispatcher.py',language:'python',content:dispatcher},{name:'test_dispatcher.py',language:'python',content:tests}],
-  reportTemplate:{title:'Labs 7 and 8: Amazon Delivery Software Release Review',sections:[
-    {id:'implementation',title:'1. The delivery mission',required:true,placeholder:'Use Step 1. Which route did you use, and what must its dispatcher do? Compare the selected plan with the nearest-neighbor baseline using your measured duration and late-package count. Explain how the plan becomes an executable mission. Identify the real data and the constructed replay events.'},
-    {id:'results',title:'2. The failure, tests and repair',required:true,placeholder:'Use Steps 2–5. Explain one failing event sequence, what the state should have been and what the baseline did. Describe the assertions you added and the handler change that fixes the problem. Compare the before/after checks and your test inputs with the generated inputs. Discuss one fault detected or missed. Step 7 attaches your labelled evidence here.'},
-    {id:'oracle',title:'3. The route-quality model',required:true,placeholder:'Use Step 6. State the seed and train/test sizes. Compare your depth 3 and depth 6 measurements, including macro-F1, the majority baseline and Low-class recall. Explain one prediction mistake. Why does a High-quality prediction fail to prove that your dispatcher handles packages correctly?' },
-    {id:'conclusion',title:'4. Release decision',required:true,placeholder:'Use Step 7. Would you release your candidate for a supervised pilot? Support your decision with the functional checks, remaining testing gaps, late deliveries and model results. Give one engineering task needed next. Submit the Word report and project ZIP. Keep all four answers to about 450–650 words, excluding captured results and code.'},
+  reportTemplate:{title:'Labs 7 and 8: Delivery Service Report',sections:[
+    {id:'implementation',title:'1. The delivery service',required:true,placeholder:'Describe the driver, API, database and dashboard. State the source route and compare the planned duration with nearest-neighbor routing. Explain how the generated mission is used by the service.'},
+    {id:'results',title:'2. Code changes and test results',required:true,placeholder:'Explain the baseline failure, your handler changes and the assertions you added. Compare the baseline and repaired service checks. Discuss concurrency or restart recovery. Include one screenshot. State how AI helped and how you checked its suggestion. Attach the measured results from Step 6 here.'},
+    {id:'oracle',title:'3. AI planning and testing',required:true,placeholder:'Compare your test inputs with the search-generated inputs against the faulty HTTP services. Explain one detected or missed fault. Read the route-quality model results and explain one mistake. Why must package accounting be checked separately from route-quality predictions?'},
+    {id:'conclusion',title:'4. Release decision',required:true,placeholder:'Would you use this version for a supervised pilot? Support your answer with the service checks and remaining limitations. State one engineering task needed next. Submit the Word report and project ZIP. Keep all four answers to about 450–650 words, excluding captured output and code.'},
   ]},
   snippets:[],tests:[],theoryMarkdown:theory,labSheetMarkdown:steps,instructionsMarkdown:theory+'\n\n---\n\n'+steps,
 };
