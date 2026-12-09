@@ -53,6 +53,16 @@ def full_events(metrics,variant):
     return events
 
 
+def lesson_events(mission,variant):
+    """A short, executed reproduction before students inspect generated cases."""
+    stop=mission['ordered_stops'][0];package=mission['packages_by_stop'][stop][0]
+    arrival=make_event('arrive','ARRIVE',stop,at=1)
+    if variant=='attempt':
+        return [arrival,make_event('attempt','DELIVERY_ATTEMPTED',stop,package,at=2)]
+    return [arrival,make_event('first','DELIVERED',stop,package,at=2),
+            make_event('retry','DELIVERED',stop,package,at=3)]
+
+
 def test_support_source(mission):
     a,b=mission['ordered_stops'];p,q=mission['packages_by_stop'][a];r=mission['packages_by_stop'][b][0]
     return ('from generated_dispatcher import apply_event, new_state\n'
@@ -125,9 +135,11 @@ def experiment(request,text,metadata,baseline_source):
     variant=request.get('replay','retry')
     if variant not in ['normal','retry','attempt','delay']:raise ValueError('Unknown replay scenario.')
     replay=execute_trace(service['apply_event'],full_events(selected,variant),mission)
+    lesson_input=lesson_events(fixture,'attempt' if variant=='attempt' else 'retry')
+    lesson=execute_trace(service['apply_event'],lesson_input,fixture)
     normal_events=full_events(selected,'normal')
     normal=execute_trace(service['apply_event'],normal_events,mission)
-    functional_ok=(candidate_audit['passed']==candidate_audit['total'] and unit['passed']==unit['count'] and not normal['failures'] and not replay['failures'])
+    functional_ok=(candidate_audit['passed']==candidate_audit['total'] and unit['passed']==unit['count'] and not normal['failures'] and not replay['failures'] and not lesson['failures'])
     benchmark=None
     if functional_ok:
         print('The candidate passes its checks. Executing eight mutated releases…')
@@ -151,6 +163,7 @@ def experiment(request,text,metadata,baseline_source):
         candidate_regressions=dict(passed=candidate_audit['passed'],total=candidate_audit['total']),
         baseline_regressions=dict(passed=baseline_audit['passed'],total=baseline_audit['total']),
         functional_ok=functional_ok,replay=variant,model=model,
+        lesson_failure=(lesson['failures'] or [None])[0],
         mutation=None if benchmark is None else [{k:v for k,v in row.items() if k!='witnesses'} for row in benchmark],
         selected_counterexample=(candidate_audit['failures'] or replay['failures'] or [None])[0])
     project=dict({'generated_dispatcher.py':generated['source'],'dispatcher.py':source,'test_dispatcher.py':request['tests_source'],
@@ -179,5 +192,7 @@ Returning to the station is a stated analysis convention. Event traces and softw
         generated=generated,unit={k:v for k,v in unit.items() if k!='captured'},manual_cases=unit['captured'],generated_cases=generated_cases,
         test_search=search,baseline_audit=baseline_audit,candidate_audit=candidate_audit,functional_ok=functional_ok,
         mutation=benchmark,faults=[dict(id=i,title=t,change=c) for i,t,c in FAULTS],conditions=CONDITIONS,
-        model=model,replay=replay_summary,normal_checks=dict(passed=sum(not row['problems'] for row in normal['rows']),total=len(normal_events)),
+        model=model,lesson_trace=dict(variant='attempt' if variant=='attempt' else 'retry',events=lesson_input,
+            failure=(lesson['failures'] or [None])[0],state=lesson['state'],expected=lesson['rows'][-1]['expected'] if lesson['rows'] else None),
+        replay=replay_summary,normal_checks=dict(passed=sum(not row['problems'] for row in normal['rows']),total=len(normal_events)),
         patch=patch,snapshot=snapshot,project=project,data=dict(subset_routes=len(bundle['quality_routes']),planning_routes=len(bundle['scenarios']),sha256=metadata['bundle_sha256']))

@@ -1,6 +1,6 @@
 # Labs 7 and 8: Amazon delivery software
 
-This combined practical uses Amazon's published Last Mile Routing Research Challenge data. The browser runs real beam search with bounded local improvement, a fitted multiclass decision tree, executable student unittest methods and independent event-contract checks. It generates a runnable Python dispatcher and exports its mission, tests, inputs, source patch and experiment evidence.
+This combined practical uses Amazon's published Last Mile Routing Research Challenge data. The browser runs real beam search with bounded local improvement, a fitted multiclass decision tree, executable student unittest methods and independent event-contract checks. The Code tab guides students through seven steps, with instructions beside each editor or experiment, Previous/Next navigation and saved progress. It begins with a short executed failure reproduction before introducing the broader regression corpus. It generates a runnable Python dispatcher and exports its mission, tests, inputs, source patch and experiment evidence.
 
 `python scripts/validate_lab78.py` checks the data checksum, planning constraints, model split, event contract, mutant witnesses and exported project. `npm run lint` and `npm run build` verify website integration.
 

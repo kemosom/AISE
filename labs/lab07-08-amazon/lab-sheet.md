@@ -1,25 +1,35 @@
-# Build, test and repair a delivery dispatcher
+# A delivery update went wrong
 
-Allow about two hours. Use the Theory, Steps, Code and Report tabs. The website provides the data, search framework and editor. You own the event-handling feature, executable tests and release review.
+Your team is preparing a delivery dispatcher using a real Amazon route. A customer says their package is still waiting, although the system has moved to the next stop. You must reproduce the fault, write tests, repair the program and explain whether you would release it.
 
-## 1. Understand the Amazon case
+Read the Theory tab and watch the video first. Then open Code. The Code tab contains the complete lab sheet beside each activity. Work through its seven numbered steps using Previous and Next. Allow about two hours, including the theory and video.
 
-Read the case and watch the short video. In Code, run the supplied baseline release on one complete route. Compare the generated plan, nearest-neighbor plan and historical order. Inspect the capacity and delivery-window results. Change one search setting and explain what changed. Restore the default settings before comparing software releases.
+## 1. Your delivery mission
 
-## 2. Reproduce a software failure
+Keep Case 1 selected and click **Build the baseline mission**. Inspect the stop count, package count, estimated duration and late packages. Compare the selected plan with the nearest-neighbor and historical orders. This step uses AI planning to produce the executable mission for Lab 7. The baseline contains intentional software defects; you will repair them later.
 
-Open Tests and repair. Read the unittest output and the independent regression result. Two ordinary tests can pass while other sequences fail. Open the first counterexample and follow its events, expected state and candidate state. Identify which requirement was broken. Replay a retry with a new event ID or a failed attempt to see its effect on the full mission.
+## 2. Follow the failure
 
-## 3. Write executable tests and repair the feature
+Choose the confirmation retry and click **Run this failure**. Follow the messages and compare the expected state with the actual state. A repeated confirmation for Package A must leave Package B pending. Also inspect the failed-attempt replay. Explain which message caused incorrect progress.
 
-Edit test_dispatcher.py. Add two to four tests covering failed attempts, semantic duplicates, event ordering or delays. Construct event lists and write assertions. Each test calls replay once, with at most ten events. Then repair apply_event in dispatcher.py. Keep the function interface and state fields. Build your release again. Use the counterexamples to explain why your correction works.
+## 3. Write the tests
 
-## 4. Challenge the repaired release
+Edit **test_dispatcher.py**. Add the retry test shown in Code, then write a failed-attempt test. Keep the two starter tests, giving at least four methods. You may add two more. Each method calls replay once with one to ten events. Click **Run my test file**. The new assertions should expose the faulty handler; inspect the failure before continuing.
 
-Once the unmodified candidate passes, inspect the mutation comparison. Both input suites have the same number of scenarios and use a common contract checker. Find one fault that your tests missed, add or improve a test and run again. Keep at most six tests. Inspect the source patch and download the project. It contains a runnable dispatcher, mission, tests and test support.
+## 4. Repair the dispatcher
 
-## 5. Evaluate the learned oracle and review the release
+Edit **dispatcher.py**. Handle repeated package confirmations without counting them again. Record failed attempts without completing packages. Advance only when every package at the current stop has been delivered. Preserve the function interface and state fields. Click **Run my repaired dispatcher** until your tests, separate regressions and route replay pass.
 
-Read the route-quality model's train/test counts, class supports, macro-F1 and confusion matrix. Compare depths 3 and 6 with the same seed. Explain one mistake and how the model compares with the majority-class baseline. Distinguish Amazon's rating of the historical order from the prediction for your generated order.
+## 5. Challenge your tests
 
-Finish with Build and test my release. Add the labelled result to the report and download the project ZIP. The report has four questions; aim for 450–650 words altogether, excluding captured results and code. Include one concrete failure, your repair and its regression evidence. A changed file or setting requires a new run before capture or export.
+Inspect the mutation comparison. The website executes eight deliberately faulty copies of your passing handler. Compare your test inputs with the search-generated inputs using the common contract checker. Inspect one detected fault and one gap. Improve a test if necessary, then rerun the repair step. Keep four to six methods.
+
+## 6. Evaluate the learned model
+
+Click **Train at depth 3**, then **Train at depth 6**, keeping the same seed. Both measured rows remain visible. Compare macro-F1, accuracy and Low-class recall. Inspect a model mistake. Explain why predicting a High-quality route cannot establish correct package accounting. These testing and model experiments complete Lab 8.
+
+## 7. Prepare your report
+
+Click **Run final release checks**, then **Attach release evidence to report** and **Download project ZIP**. The capture goes into report question 2. The export labels the current release, earlier baseline and depth-comparison measurements separately.
+
+Answer the four report questions in about 450–650 words altogether, excluding captured output and code. Download the Word report. Submit that report and the project ZIP through your class submission channel. The ZIP includes your handler, tests, generated program, mission, replay inputs and source patch.

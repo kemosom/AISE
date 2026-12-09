@@ -18,7 +18,7 @@ The dispatcher receives an event and returns an updated mission state. State rec
 | Event validity | Reject an unknown package, the wrong stop, a delivery before arrival or a stale timestamp. |
 | Time and capacity | Interpret delays in seconds. Reject a manifest that exceeds the chosen vehicle capacity. Report any missed delivery windows. |
 
-The candidate release contains defects in completion and retry handling. Its ordinary tests can pass while a retry corrupts the package ledger. You will write executable tests, identify the incorrect state transition and repair the handler. A small unit fixture uses two real source stops and three real package IDs. The routing experiment still uses the complete source route.
+The candidate release contains defects in completion and retry handling. Its ordinary tests can pass while a retry corrupts the package ledger. The Code tab walks you through seven steps, beginning with the mission and its failure. You then write executable tests, repair the handler, evaluate the tests and model, and prepare the report. Each step places its instructions beside the relevant activity. A small unit fixture uses two real source stops and three real package IDs. The routing experiment still uses the complete source route.
 
 ## Lab 7: use AI planning to generate software
 

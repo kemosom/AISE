@@ -9,7 +9,7 @@ from lab78_runtime import new_state, reference_event, make_event, unit_mission, 
 from lab78_quality import train_quality, route_features, scores, CLASSES
 from lab78_planning import plan_routes, route_metrics
 from lab78_testing import symbols, normal_events, faulty_handler, FAULTS, audit, run_user_tests
-from lab78_engine import experiment, full_events
+from lab78_engine import experiment, full_events, lesson_events
 metadata=json.loads((LAB/'dataset.json').read_text())
 text=gzip.decompress((ROOT/'public/data/lab78/amazon-delivery.json.gz').read_bytes()).decode()
 bundle=json.loads(text)
@@ -105,10 +105,18 @@ def run(source=base_source,tests=starter_tests,**changes):
 baseline=run()
 assert baseline['ok'] and baseline['unit']['passed']==baseline['unit']['count']==2
 assert baseline['candidate_audit']['passed']<baseline['candidate_audit']['total'] and baseline['mutation'] is None
+assert baseline['lesson_trace']['failure']['step']==2
+assert baseline['lesson_trace']['expected']['cursor']==0 and baseline['lesson_trace']['state']['cursor']==1
+assert len(baseline['lesson_trace']['state']['completed'])==2 and len(set(baseline['lesson_trace']['state']['completed']))==1
 correct=run(fixed_source,fixed_tests)
 assert correct['ok'] and correct['functional_ok'] and correct['unit']['passed']==6
 assert correct['candidate_audit']['passed']==correct['candidate_audit']['total']==12
 assert correct['normal_checks']['passed']==correct['normal_checks']['total']
+assert correct['lesson_trace']['failure'] is None
+for variant in ['retry','attempt']:
+    assert not execute_trace(reference_event,lesson_events(fixture,variant),fixture)['failures']
+    faulty={};exec(base_source,faulty)
+    assert execute_trace(faulty['apply_event'],lesson_events(fixture,variant),fixture)['failures']
 assert correct['patch'] and correct['snapshot']['source_sha256']==hashlib.sha256(fixed_source.encode()).hexdigest()
 for suite in correct['mutation']:
     assert suite['scenarios']==6 and suite['found']==len(suite['detected'])==len(suite['witnesses'])
