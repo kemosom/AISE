@@ -99,7 +99,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   const useLocalPersistence = user.id === 'open-student';
   // A versioned Lab 02 store avoids restoring files from its retired ML activity.
   const localKey = (kind: string) =>
-    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab02-requirement-prioritization' || labId === 'lab07-software-auto-generation' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' ? 'v3' : 'v2'}:${labId}:${kind}`;
+    `aise:${isInstructorPreview ? 'instructor-preview:' : ''}${labId === 'lab07-software-auto-generation' ? 'v5' : labId === 'lab02-requirement-prioritization' ? 'v4' : labId === 'lab05-artifact-generation' ? 'v3' : labId === 'lab06-software-fusion' ? 'v3' : 'v2'}:${labId}:${kind}`;
 
   const readLocal = async <T,>(kind: string): Promise<T | null> => {
     if (!useLocalPersistence) return null;
@@ -280,6 +280,17 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
         setCodeSaveStatus('Save failed');
       }
     }, 700);
+  };
+
+  const handleAmazonFileChange = (name: string, content: string) => {
+    const updated = files.map(file => file.name === name ? {...file, content} : file);
+    setFiles(updated);
+    setTestStats(null);
+    setCodeSaveStatus('Saving...');
+    const save = useLocalPersistence
+      ? writeLocal('files', updated)
+      : apiClient.post(`/api/workspaces/${labId}`, {files: updated});
+    void save.then(() => setCodeSaveStatus('Saved')).catch(() => setCodeSaveStatus('Save failed'));
   };
 
   const handleAddFile = (fileName: string) => {
@@ -762,8 +773,10 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {viewMode === 'code' && labId === 'lab07-software-auto-generation' && (
           <Lab78Studio
-            source={files.find(file => file.name === 'student_room.py')?.content ?? manifest.starterFiles[0].content}
-            onSourceChange={handleContentChange}
+            source={files.find(file => file.name === 'dispatcher.py')?.content ?? manifest.starterFiles[0].content}
+            testsSource={files.find(file => file.name === 'test_dispatcher.py')?.content ?? manifest.starterFiles[1].content}
+            onSourceChange={value => handleAmazonFileChange('dispatcher.py', value)}
+            onTestsChange={value => handleAmazonFileChange('test_dispatcher.py', value)}
             isInstructorPreview={isInstructorPreview}
             onOpenReport={() => setViewMode('report')}
             onAttachEvidence={handleAddOutputToReport}

@@ -748,7 +748,7 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
           <div className="my-8 p-6 bg-gradient-to-br from-slate-50 to-blue-50/30 rounded-2xl border border-slate-200/80 shadow-2xs">
             <div className="flex items-center space-x-2 text-xs font-bold text-blue-900 uppercase tracking-wider mb-3">
               <BookOpen className="w-4 h-4 text-blue-800" />
-              <span>Target Engineering Competencies</span>
+              <span>{manifest.labNumber === 7 ? 'What you will build and test' : 'Target Engineering Competencies'}</span>
             </div>
             <ul className="space-y-2.5">
               {manifest.learningOutcomes.map((outcome, idx) => (
@@ -815,6 +815,24 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
                   {trimmed.replace(/^###? /, '')}
                 </h3>
               );
+            }
+
+            // Tables belong to the article, rather than appearing as raw pipes.
+            if (trimmed.startsWith('|')) {
+              const lines = trimmed.split('\n').map(line => line.trim());
+              const cells = (line: string) => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+              const separator = lines.length > 1 ? cells(lines[1]) : [];
+              if (separator.length > 0 && separator.every(cell => /^:?-{3,}:?$/.test(cell))) {
+                const headers = cells(lines[0]);
+                return (
+                  <div key={idx} className="my-6 overflow-x-auto rounded-xl border border-slate-200 bg-white font-sans text-base leading-7">
+                    <table className="w-full text-left">
+                      <thead className="bg-slate-50"><tr>{headers.map((cell, column) => <th key={column} scope="col" className="border-b border-slate-200 px-4 py-3 font-semibold text-slate-950">{renderInlineMarkdown(cell)}</th>)}</tr></thead>
+                      <tbody>{lines.slice(2).map((line, row) => <tr key={row} className="border-b border-slate-200 last:border-0">{cells(line).map((cell, column) => <td key={column} className="px-4 py-3 align-top">{renderInlineMarkdown(cell)}</td>)}</tr>)}</tbody>
+                    </table>
+                  </div>
+                );
+              }
             }
 
             // Code block
@@ -928,7 +946,7 @@ export const LabTheoryArticle: FC<LabTheoryArticleProps> = ({
                     : manifest.labNumber === 6
                       ? 'Train the model, inspect the design graph, implement the Laplacian checks and report your evidence.'
                       : manifest.labNumber === 7
-                        ? 'Replay the real room recordings, implement the timed service, compare eight scenario tests and review the release evidence.'
+                        ? 'Inspect the Amazon case, generate a dispatcher, write executable tests, repair its event handling and review the release evidence.'
                         : 'Run the baseline, complete one safety function, run the tests, then document the result.'}
               </p>
             </div>
