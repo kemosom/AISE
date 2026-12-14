@@ -148,6 +148,7 @@ def evaluate_cells(cells):
             raise ValueError('Unknown cell '+cell)
         raw = cells[cell]
         if isinstance(raw, (int,float)):
+            cache[cell] = raw
             return raw
         if not str(raw).startswith('='):
             raise ValueError(cell+' is not numeric.')

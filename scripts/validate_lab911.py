@@ -21,6 +21,7 @@ assert baseline['first_root_rank'] is not None
 assert all(r['ochiai']==0 for r in repaired['spectra'])
 wb=engine.workbook({})
 assert wb['values']['F11']==93000 and wb['expected_total']==106000
+assert wb['values']['B2']==1000 and wb['values']['C2']==800 and wb['values']['D5']==12.5
 assert wb['top_3_hits']==3
 assert not next(c['passed'] for c in wb['checks'] if c['cell']=='F5')
 assert 'F5' not in [r['cell'] for r in wb['ranking']] # a downstream symptom, not a root
@@ -58,6 +59,13 @@ assert engine.metrics([0,1],[.5,.5])['auc']==.5
 assert engine.metrics([0,1],[.1,.9])['auc']==1
 assert engine.metrics([0,1],[.9,.1])['auc']==0
 (LAB/'solutions/order_guard.py').write_text(fixed)
+tests=(LAB/'starter/test_order_guard.py').read_text().replace('    # TODO: add a test_... method with an assertion.', '    def test_total_exposure_blocks_order(self):\n        self.assertFalse(can_send(1801, 10, 20, 2000, False))')
+extra=engine.student_tests({'source':fixed,'tests':tests,'baseline_source':source})
+assert extra['candidate']['passed']==extra['candidate']['total']==2
+assert extra['baseline']['passed']==1
+try: engine.student_tests({'source':fixed,'tests':(LAB/'starter/test_order_guard.py').read_text(),'baseline_source':source})
+except ValueError: pass
+else: raise AssertionError('The additional-test requirement was bypassed.')
 print('Baseline guard:',baseline['passed'],'/',baseline['total'],'; generated',baseline['generated_passed'],'/',baseline['generated_total'])
 print('Repaired guard:',repaired['passed'],'/',repaired['total'],'; generated',repaired['generated_passed'],'/',repaired['generated_total'])
 print('Workbook:',wb['passed'],'/17 ->',good['passed'],'/17; original Top-3',wb['top_3_hits'])

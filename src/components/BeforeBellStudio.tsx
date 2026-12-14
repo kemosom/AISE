@@ -92,9 +92,11 @@ export function BeforeBellStudio({source,tests,onSourceChange,onTestsChange,onRe
   const pending=useRef(new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>}>());
   const serial=useRef(0);
   const fileInput=useRef<HTMLInputElement>(null);
+  const page=useRef<HTMLDivElement>(null);
   const snapshot={phase,settings,formulas,scenario,model,book,debug,extra,runs,originalBook};
   useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(snapshot));setStorageError(false);}catch{setStorageError(true);}},[phase,settings,formulas,scenario,model,book,debug,extra,runs,originalBook,key]);
   useEffect(()=>{sessionStorage.setItem('bell:phase',String(phase));},[phase]);
+  useEffect(()=>{page.current?.scrollTo({top:0});},[phase]);
   useEffect(()=>{setFormulaDraft(book?.cells[selectedCell]||'');},[selectedCell,book]);
   useEffect(()=>()=>{worker.current?.terminate();for(const p of pending.current.values()){clearTimeout(p.timer);p.reject(new Error('The workstation was closed.'));}pending.current.clear();},[]);
   useEffect(()=>{if(!playing)return;const timer=setInterval(()=>setReplayStep(s=>{if(s>=3){setPlaying(false);return s;}return s+1;}),1500);return()=>clearInterval(timer);},[playing]);
@@ -154,7 +156,7 @@ export function BeforeBellStudio({source,tests,onSourceChange,onTestsChange,onRe
   const aiPrompt=phase===0?'Explain defect prediction versus operational impact. Compare risk per LOC with smallest-first under an equal LOC budget. Explain why historical labels are an inspection proxy, not an executed test result.':phase===1?`Inspect these spreadsheet formulas. Infer repeated relative-reference patterns. Identify root errors rather than downstream symptoms. Explain each proposed edit.\n${JSON.stringify(book?.cells||{},null,2)}`:`Review this order guard against the three documented rules. Explain one failed test before proposing the smallest repair. Give a boundary test and do not remove input checks.\n${source}`;
   const copyPrompt=async()=>{try{await navigator.clipboard.writeText(aiPrompt);setStatus('AI prompt copied. Paste it into your chosen AI tool.');}catch{setError('Copy was blocked. Open the prompt below and select its text.');}};
   const ranked=debug?[...debug.spectra].sort((a,b)=>((b[metric]??Infinity)-(a[metric]??Infinity))||a.line-b.line):[];
-  return <div className="bell bell-studio">
+  return <div className="bell bell-studio" ref={page}>
     <header className="bell-studio-header"><div><p className="bell-eyebrow">KNIGHT CAPITAL CASE · ENGINEERING WORKSTATIONS</p><h1>Before the Bell<span>.</span></h1></div><div className="bell-header-actions"><button className="bell-btn bell-btn-quiet" disabled={busy} onClick={download}><Download size={16}/>Download project</button><button className="bell-btn bell-btn-quiet" onClick={onOpenReport}>Open report</button><button className="bell-icon-btn" aria-label="Reset exercise" title="Reset exercise; report is kept" disabled={busy} onClick={reset}><RotateCcw size={18}/></button>{backup&&<button className="bell-btn bell-btn-quiet" onClick={undo}>Undo reset</button>}</div></header>
     <nav className="bell-phase-nav" aria-label="Lab workstations">{phases.map((p,i)=>{const Icon=p.icon;const done=i===0?!!model:i===1?currentBook&&book.passed===17:currentDebug&&debug.passed===19&&debug.generated_passed===65;return <button key={p.lab} className={phase===i?'active':''} aria-current={phase===i?'step':undefined} onClick={()=>{setPhase(i);setError('');}}><Icon size={20}/><span><small>LAB {p.lab}</small><b>{p.label}</b></span>{done&&<CheckCircle2 size={18} className="bell-phase-check"/>}</button>;})}</nav>
     <div className="bell-studio-body">
