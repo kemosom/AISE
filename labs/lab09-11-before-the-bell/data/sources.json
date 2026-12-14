@@ -1,0 +1,20 @@
+{
+  "title": "poi",
+  "creator": "Marian Jureckzo (as credited by Zenodo)",
+  "doi": "10.5281/zenodo.322443",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "file": "poi-2.5.csv",
+      "url": "https://zenodo.org/api/records/322443/files/poi-2.5.csv/content",
+      "md5": "3ec2b305ba4acf6dc288743c06ce3391",
+      "sha256": "5670ef82a47dcdf24d2c566ae92830997e51e0aa120dfb4943a319eb5caf8172"
+    },
+    {
+      "file": "poi-3.0.csv",
+      "url": "https://zenodo.org/api/records/322443/files/poi-3.0.csv/content",
+      "md5": "2a762499e4e13193c25cfde72f5ad6e6",
+      "sha256": "ef54d99385374fb5999f13fb27e7afdacf1971b0a2b856966c390426e75807af"
+    }
+  ]
+}

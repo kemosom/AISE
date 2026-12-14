@@ -1,4 +1,5 @@
 import { lab78Manifest } from './lab07-08-amazon/manifest';
+import { beforeBellManifest } from './lab09-11-before-the-bell/manifest';
 import { lab06Manifest } from './lab06-software-fusion/manifest';
 import lab05Manifest from './lab05-artifact-generation/manifest.json';
 import type { LabManifest, LabTaskItem } from './types';
@@ -252,61 +253,8 @@ labRegistryMap.set('lab06-software-fusion', lab06Manifest);
 // Labs 07 and 08 share one complete controller-generation and testing practical.
 labRegistryMap.set('lab07-software-auto-generation', lab78Manifest);
 
-// Lab 09
-labRegistryMap.set(
-  'lab09-risk-based-testing',
-  createLabShell(
-    'lab09-risk-based-testing',
-    9,
-    9,
-    'Risk-Based Software Testing and Qualitative Reasoning',
-    'Prioritize test execution paths using qualitative software risk matrices and Bayesian belief networks.',
-    [
-      'Model software failure likelihood and impact using Bayesian belief graphs.',
-      'Compute risk priority numbers (RPN) for prioritized regression suites.',
-      'Evaluate test cost reduction under strict execution time budgets.',
-    ],
-    `# Lab 09: Qualitative Risk-Based Testing\nprint("Bayesian Risk Prioritizer Loaded.")\n`
-  )
-);
-
-// Lab 10
-labRegistryMap.set(
-  'lab10-spreadsheet-debugging',
-  createLabShell(
-    'lab10-spreadsheet-debugging',
-    10,
-    10,
-    'AI-Based Spreadsheet Debugging',
-    'Identify calculation fault patterns, circular dependency anomalies, and semantic cell errors.',
-    [
-      'Construct cell dependency directed acyclic graphs (DAGs).',
-      'Identify calculation formula anomalies using clustering and vector distance.',
-      'Automate fault localization in multi-sheet financial models.',
-    ],
-    `# Lab 10: Spreadsheet Debugging Engine\nprint("Spreadsheet Formula Graph Analyzer Loaded.")\n`
-  )
-);
-
-// Lab 11
-labRegistryMap.set(
-  'lab11-ai-software-debugging',
-  createLabShell(
-    'lab11-ai-software-debugging',
-    11,
-    11,
-    'Artificial Intelligence Methods for Software Debugging',
-    'Spectrum-based fault localization (SBFL) and automated repair patch generation.',
-    [
-      'Calculate Ochiai, Tarantula, and DStar suspiciousness formulas across execution spectra.',
-      'Rank faulty statements and visualize spectrum heatmaps.',
-      'Synthesize repair candidate patches and validate against regression suites.',
-    ],
-    `# Lab 11: Spectrum-Based Fault Localization (SBFL)\n\ndef compute_ochiai(passed_exec, failed_exec, total_failed):\n    import math\n    denominator = math.sqrt(total_failed * (failed_exec + passed_exec))\n    return (failed_exec / denominator) if denominator > 0 else 0.0\n\nprint("SBFL Ochiai Metric Engine Ready.")\n`
-  )
-);
-
-
+// Labs 09, 10 and 11 share the Before the Bell engineering case.
+labRegistryMap.set('lab09-risk-based-testing', beforeBellManifest);
 
 export class LabRegistry {
   static getLab(labId: string): LabManifest | undefined {

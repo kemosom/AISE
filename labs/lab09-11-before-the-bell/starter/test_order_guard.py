@@ -1,0 +1,18 @@
+"""Add a boundary test from your Lab 9 test scenario.
+Run this file with the same order_guard.py you are checking.
+"""
+import unittest
+from order_guard import can_send, remaining_quantity, deployment_ready
+
+
+class MyBoundaryTests(unittest.TestCase):
+    def test_order_within_limit(self):
+        # Keep this example. Add your own test method below it.
+        self.assertTrue(can_send(1000, 10, 20, 2000, False))
+
+    # TODO: add a test_... method with an assertion.
+    # Use the inputs and expected result you wrote in Lab 9.
+
+
+if __name__ == '__main__':
+    unittest.main()

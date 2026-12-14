@@ -24,6 +24,7 @@ import { LabStepsPanel } from './LabStepsPanel';
 import { Lab02SpotifyCasePanel } from './Lab02SpotifyCasePanel';
 import { Lab03TikTokCasePanel } from './Lab03TikTokCasePanel';
 import { Lab78Studio } from './Lab78Studio';
+import { BeforeBellStudio, BeforeBellBriefing } from './BeforeBellStudio';
 import { Lab06Studio } from './Lab06Studio';
 import { Lab04Notebook } from './Lab04Notebook';
 import { Lab04Theory } from './Lab04Theory';
@@ -180,7 +181,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           throw new Error('Laboratory module not found.');
         }
 
-        if (loadedManifest.labNumber > 7 && !isInstructorPreview) {
+        if (loadedManifest.labNumber > 7 && loadedManifest.id !== 'lab09-risk-based-testing' && !isInstructorPreview) {
           throw new Error('This laboratory is not released yet.');
         }
 
@@ -549,7 +550,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
   const handleOpenVerification = () => {
     setViewMode('code');
-    if (!['lab06-software-fusion','lab07-software-auto-generation'].includes(labId)) setIsTestHarnessOpen(true);
+    if (!['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing'].includes(labId)) setIsTestHarnessOpen(true);
   };
 
   if (loading) {
@@ -581,7 +582,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   ).length;
 
   return (
-    <div className="h-[calc(100vh-3.5rem)] flex flex-col bg-slate-100 overflow-hidden">
+    <div className={'h-[calc(100vh-3.5rem)] flex flex-col bg-slate-100 overflow-hidden'+(labId === 'lab09-risk-based-testing' ? ' bell-workspace' : '')}>
       {/* Top Workspace Toolbar */}
       <div className="bg-white border-b border-slate-200 px-4 h-12 flex items-center justify-between shadow-2xs z-20">
         <div className="flex items-center space-x-3">
@@ -698,7 +699,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* Only show execution controls when coding */}
         <div className="flex items-center gap-2">
-          {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation'].includes(labId) && (
+          {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing'].includes(labId) && (
             <>
               <button
                 onClick={handleResetStarterCode}
@@ -764,7 +765,9 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* VIEW 0: THEORY & LABSHEET ARTICLE (MEDIUM STYLE WITH ANNOTATIONS) */}
         {viewMode === 'theory' && (
-          labId === 'lab04-software-repair-agents' ? (
+          labId === 'lab09-risk-based-testing' ? (
+            <BeforeBellBriefing onBegin={() => setViewMode('code')} />
+          ) : labId === 'lab04-software-repair-agents' ? (
             <Lab04Theory onOpenNotebook={() => setViewMode('notebook')} />
           ) : (
             <div className="h-full flex overflow-hidden">
@@ -780,7 +783,14 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* VIEW 1: STEP-BY-STEP WORKFLOW */}
         {viewMode === 'steps' && (
-          <LabStepsPanel
+          labId === 'lab09-risk-based-testing' ? (
+            <LabTheoryArticle
+              manifest={{...manifest,instructionsMarkdown:manifest.labSheetMarkdown || manifest.instructionsMarkdown}}
+              studentName={reportState.studentName || user.name}
+              studentId={reportState.studentId || user.studentId}
+              onBeginLab={() => setViewMode('code')}
+            />
+          ) : <LabStepsPanel
             manifest={manifest}
             completedStepIds={completedStepIds}
             onToggleStep={handleToggleStep}
@@ -821,8 +831,31 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           />
         )}
 
+        {viewMode === 'code' && labId === 'lab09-risk-based-testing' && (
+          <BeforeBellStudio
+            source={files.find(file => file.name === 'order_guard.py')?.content ?? manifest.starterFiles[0].content}
+            tests={files.find(file => file.name === 'test_order_guard.py')?.content ?? manifest.starterFiles[1].content}
+            onSourceChange={value => handleAmazonFileChange('order_guard.py', value)}
+            onTestsChange={value => handleAmazonFileChange('test_order_guard.py', value)}
+            onReplaceFiles={(source, tests) => {
+              const contents: Record<string,string> = {'order_guard.py': source, 'test_order_guard.py': tests};
+              const updated = files.map(file => contents[file.name] === undefined ? file : {...file,content:contents[file.name]});
+              setFiles(updated);
+              setTestStats(null);
+              setCodeSaveStatus('Saving...');
+              const save = useLocalPersistence ? writeLocal('files',updated) : apiClient.post(`/api/workspaces/${labId}`,{files:updated});
+              void save.then(()=>setCodeSaveStatus('Saved')).catch(()=>setCodeSaveStatus('Save failed'));
+            }}
+            onAttachEvidence={handleAddOutputToReport}
+            onOpenReport={() => setViewMode('report')}
+            onVerification={(passed,total) => setTestStats({passed,total})}
+            onInvalidate={() => setTestStats(null)}
+            isInstructorPreview={isInstructorPreview}
+          />
+        )}
+
         {/* VIEW 2: CODE WORKSPACE */}
-        {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation'].includes(labId) && (
+        {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing'].includes(labId) && (
           <div className="h-full flex overflow-hidden bg-slate-950">
             <div className="flex-1 min-w-0 h-full">
               <MonacoEditorPanel

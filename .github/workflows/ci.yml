@@ -59,3 +59,6 @@ jobs:
 
       - name: Validate Lab 04 student release, provenance and integrated Python agents
         run: node scripts/validate_lab04_student_release.mjs
+
+      - name: Validate Labs 09-11 data, leakage controls, spreadsheet and repair checks
+        run: python scripts/validate_lab911.py
