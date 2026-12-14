@@ -14,7 +14,7 @@ import unittest
 from collections import Counter
 from datetime import datetime, timezone
 
-VERSION = 1
+VERSION = 2
 FEATURES = ['loc', 'wmc', 'cbo', 'rfc', 'lcom', 'ce', 'npm', 'max_cc']
 
 

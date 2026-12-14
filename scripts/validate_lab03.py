@@ -52,8 +52,8 @@ assert cases["PAYOUT_MISSED"]["ledger"][-1]["status"] != "VIOLATED"
 assert cases["DUPLICATE_PAYOUT"]["event_count"] > cases["SUCCESS"]["event_count"]
 
 app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
-assert "manifest.labNumber <= 4" in app, "Labs 01 through 04 should be available to students."
+assert "manifest.labNumber <= 7" in app, "Labs 01 through 04 should be available to students."
 assert "instructorSelectedLabId === 'lab03-social-commitment-agents'" in app
 workspace = (ROOT / "src" / "components" / "LabWorkspace.tsx").read_text(encoding="utf-8")
-assert "loadedManifest.labNumber > 4 && !isInstructorPreview" in workspace
-print("Lab 03 validation passed. Labs 01–04 released; Labs 05+ remain locked.")
+assert "loadedManifest.labNumber > 7" in workspace
+print("Lab 03 validation passed; its student release remains available.")

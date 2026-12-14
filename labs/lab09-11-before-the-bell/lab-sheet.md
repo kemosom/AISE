@@ -25,7 +25,7 @@ Open **Code**. Complete the three workstations in order. Your work is saved in t
 ## Lab 11. Repair the order guard
 
 1. Open **Order guard**. Click **Run tests and trace** before editing. Read the failed tests.
-2. Inspect the suspicious-line ranking and execution heatmap. Compare Ochiai with Tarantula. Check whether the highest-ranked line is a fault or a nearby line executed by the same tests.
+2. Inspect the suspicious-line ranking and execution heatmap. Compare Ochiai with Tarantula. Record the original first-fault rank and one tied pair before editing. Check whether the highest-ranked line is a fault or a nearby line executed by the same tests.
 3. Read the three TODO comments in `order_guard.py`. Repair one rule at a time. Keep the names and supplied input checks.
 4. You may use the AI prompt or inspect the patch search. For each proposed edit, check which failures it fixes and which remain. Applying a candidate changes the editor; run the checks again.
 5. Write one additional assertion in `test_order_guard.py`, using the boundary scenario from Lab 9. Click **Run my additional test**. It must execute a test and pass. Deleting the tests is not a valid submission.

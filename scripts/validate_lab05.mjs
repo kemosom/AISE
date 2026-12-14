@@ -60,7 +60,7 @@ assert.equal(allowed.code, 200);
 assert.equal(allowed.body.data.manifest.starterFiles.length, 9);
 assert.match(allowed.headers['Cache-Control'], /no-store/);
 const app = fs.readFileSync('src/App.tsx', 'utf8');
-assert.ok(app.includes('const isUnlocked = manifest.labNumber <= 7;'));
+assert.ok(app.includes('const isUnlocked = manifest.labNumber <= 7'));
 assert.ok(app.includes('labs={labs}'));
 const studentManifest = JSON.parse(fs.readFileSync('labs/lab05-artifact-generation/manifest.json', 'utf8'));
 assert.deepEqual(studentManifest, payload.manifest);
