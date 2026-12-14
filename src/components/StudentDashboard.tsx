@@ -47,6 +47,7 @@ interface StudentDashboardProps {
   user: AuthUserPublic;
   labs: LabSummary[];
   onSelectLab: (labId: string) => void;
+  onHiddenBellPreview?: () => void;
   onRefresh: () => void;
   error?: string | null;
   isLoading?: boolean;
@@ -61,6 +62,7 @@ const FCRI_LOGO = 'data:image/webp;base64,UklGRjImAABXRUJQVlA4WAoAAAAQAAAAswAAcA
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   labs,
   onSelectLab,
+  onHiddenBellPreview,
   onRefresh,
   error,
   isLoading,
@@ -70,6 +72,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const orbARef = useRef<HTMLDivElement | null>(null);
   const orbBRef = useRef<HTMLDivElement | null>(null);
   const orbCRef = useRef<HTMLDivElement | null>(null);
+  const bellPreviewClicksRef = useRef<number[]>([]);
+
+  const handleHiddenBellClick = () => {
+    const now = Date.now();
+    const clicks = bellPreviewClicksRef.current.filter(timestamp => now - timestamp < 4000);
+    clicks.push(now);
+    bellPreviewClicksRef.current = clicks;
+    if (clicks.length >= 5) {
+      bellPreviewClicksRef.current = [];
+      onHiddenBellPreview?.();
+    }
+  };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const width = window.innerWidth || 1;
@@ -249,11 +263,19 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   }`}
                 >
                   <div>
-                    <span className="font-mono text-xs text-slate-500">
+                    {lab.id === 'lab09-risk-based-testing' ? (
+                      <button
+                        type="button"
+                        onClick={handleHiddenBellClick}
+                        className="font-mono text-xs text-slate-500 bg-transparent border-0 p-0 text-left cursor-default focus-visible:outline-2 focus-visible:outline-slate-500"
+                      >
+                        LABS 09 + 10 + 11
+                      </button>
+                    ) : <span className="font-mono text-xs text-slate-500">
                       {isExam
                         ? 'EXAM'
                         : lab.combinedLabNumbers ? `LABS ${lab.combinedLabNumbers.map(n => String(n).padStart(2, '0')).join(' + ')}` : `LAB ${String(lab.labNumber).padStart(2, '0')}`}
-                    </span>
+                    </span>}
                     {lab.estimatedDuration && (
                       <div className="mt-2 inline-flex items-center gap-1 text-[11px] text-slate-400">
                         <Clock3 className="h-3 w-3" />

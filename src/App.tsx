@@ -12,6 +12,8 @@ import { InstructorAccessModal } from './components/InstructorAccessModal';
 import { InstructorAdminPanel } from './components/InstructorAdminPanel';
 
 const LAB05_ID = 'lab05-artifact-generation';
+const BELL_LAB_ID = 'lab09-risk-based-testing';
+const BELL_PREVIEW_SESSION = 'aise:before-bell:preview-access';
 
 const DEFAULT_OPEN_USER: AuthUserPublic = {
   id: 'open-student',
@@ -35,7 +37,11 @@ export default function App() {
     if (typeof window === 'undefined') return null;
     return window.sessionStorage.getItem('aise:active-lab');
   });
-  const [isInstructorPreview, setIsInstructorPreview] = useState(false);
+  const [isInstructorPreview, setIsInstructorPreview] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.sessionStorage.getItem(BELL_PREVIEW_SESSION) === '1' &&
+      window.sessionStorage.getItem('aise:active-lab') === BELL_LAB_ID;
+  });
   const [selectedSubmission, setSelectedSubmission] = useState<any | null>(null);
   const [labs, setLabs] = useState<LabSummary[]>([]);
   const [labsLoading, setLabsLoading] = useState(false);
@@ -71,6 +77,14 @@ export default function App() {
     }
   }, [activeView, activeLabId]);
 
+  useEffect(() => {
+    if (isInstructorPreview && activeLabId === BELL_LAB_ID) {
+      window.sessionStorage.setItem(BELL_PREVIEW_SESSION, '1');
+    } else {
+      window.sessionStorage.removeItem(BELL_PREVIEW_SESSION);
+    }
+  }, [isInstructorPreview, activeLabId]);
+
   const fetchLabs = async () => {
     setLabsLoading(true);
     setLabsError(null);
@@ -79,8 +93,8 @@ export default function App() {
       const manifests = LabRegistry.getAllLabs();
 
       const summaries: LabSummary[] = manifests.map((manifest) => {
-        // Released laboratories, including the three-part engineering case.
-        const isUnlocked = manifest.labNumber <= 7 || manifest.id === 'lab09-risk-based-testing';
+        // Released student laboratories. Instructor previews are separate.
+        const isUnlocked = manifest.labNumber <= 7;
 
         return {
           id: manifest.id,
@@ -209,6 +223,20 @@ export default function App() {
     if (!labs.some((lab) => lab.id === labId && lab.isUnlocked)) return;
     setActiveLabId(labId);
     setIsInstructorPreview(false);
+    setActiveView('lab');
+  };
+
+  // A presentation/access shortcut for this unpublished practical only.
+  // It does not change the student release flags or the existing admin login.
+  const handleHiddenBellPreview = () => {
+    const code = window.prompt('Before the Bell preview code');
+    if (code === null) return;
+    if (code.trim().toUpperCase() !== 'BELL911') {
+      window.alert('That preview code is not correct.');
+      return;
+    }
+    setActiveLabId(BELL_LAB_ID);
+    setIsInstructorPreview(true);
     setActiveView('lab');
   };
 
@@ -350,6 +378,7 @@ export default function App() {
               isLoading={labsLoading}
               error={labsError}
               onSelectLab={handleSelectLab}
+              onHiddenBellPreview={handleHiddenBellPreview}
               onRefresh={fetchLabs}
             />
           ) : (
