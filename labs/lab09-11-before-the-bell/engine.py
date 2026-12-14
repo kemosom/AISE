@@ -14,7 +14,7 @@ import unittest
 from collections import Counter
 from datetime import datetime, timezone
 
-VERSION = 2
+VERSION = 3
 FEATURES = ['loc', 'wmc', 'cbo', 'rfc', 'lcom', 'ce', 'npm', 'max_cc']
 
 
@@ -119,7 +119,7 @@ def train(request):
                 train_count=len(x), validation_count=len(xv), test_count=len(xt),
                 train_positive=sum(y), test_positive=total_defective, metrics=metrics(yt,p),
                 baseline=metrics(yt,[float(majority)]*len(yt)), comparisons=comparisons,
-                budget=budget, rows=rows, data_sha256=stamp([request['train_csv'],request['test_csv']]),
+                budget=budget, rows=rows, data_sha256=stamp([request['train_csv'].replace('\r\n','\n'),request['test_csv'].replace('\r\n','\n')]),
                 settings=dict(seed=seed, epochs=epochs, budget=fraction*100, features=request.get('features','all')))
 
 

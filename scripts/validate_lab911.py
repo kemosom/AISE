@@ -55,6 +55,8 @@ second=engine.train({**request,'test_csv':changed})
 assert model['weights']==second['weights'] and model['means']==second['means']
 assert [r['p'] for r in model['rows']]==[r['p'] for r in second['rows']]
 assert [r['selected'] for r in model['comparisons']]==[r['selected'] for r in second['comparisons']]
+crlf=engine.train({**request,'train_csv':request['train_csv'].replace('\n','\r\n'),'test_csv':request['test_csv'].replace('\n','\r\n')})
+assert crlf['data_sha256']==model['data_sha256'] and crlf['weights']==model['weights']
 assert engine.metrics([0,1],[.5,.5])['auc']==.5
 assert engine.metrics([0,1],[.1,.9])['auc']==1
 assert engine.metrics([0,1],[.9,.1])['auc']==0
