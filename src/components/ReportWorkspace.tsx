@@ -337,8 +337,7 @@ export const ReportWorkspace: React.FC<ReportWorkspaceProps> = ({
         >
           {testSubmissionPassed ? (
             <span>
-              Instructor test passed: all required student details and report sections are present.
-              This is a dry run; nothing was sent to Supabase and no student ID was consumed.
+              {[9,10].includes(labNumber) ? 'Report checked. All required details and sections are complete.' : 'Instructor test passed: all required student details and report sections are present. This is a dry run; nothing was sent to Supabase and no student ID was consumed.'}
             </span>
           ) : submissionReceipt ? (
             <span>Report submitted successfully.</span>

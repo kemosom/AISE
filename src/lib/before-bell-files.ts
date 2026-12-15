@@ -5,6 +5,8 @@ import testCSV from '../../labs/lab09-11-before-the-bell/data/poi-3.0.csv?raw';
 import sources from '../../labs/lab09-11-before-the-bell/data/sources.json';
 import sheet from '../../labs/lab09-11-before-the-bell/lab-sheet.md?raw';
 import theory from '../../labs/lab09-11-before-the-bell/theory.md?raw';
+import riskSheet from '../../labs/lab09-11-before-the-bell/risk-lab-sheet.md?raw';
+import riskTheory from '../../labs/lab09-11-before-the-bell/risk-theory.md?raw';
 
 export function saveBlob(name:string,blob:Blob){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function saveJSON(name:string,value:unknown){saveBlob(name,new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));}
@@ -56,14 +58,37 @@ export async function readWorkbook(file:File){
   return formulas;
 }
 
-export async function downloadProject(source:string,tests:string,formulas:Record<string,string>,settings:any,runs:any[],scenario:string,workbook?:any){
+export async function buildProject(mode:'risk'|'debugging',source:string,tests:string,formulas:Record<string,string>,settings:any,runs:any[],scenario:string,workbook?:any){
+  const risk=mode==='risk';
   const zip=new JSZip();
-  zip.file('order_guard.py',source);zip.file('test_order_guard.py',tests);zip.file('bell_engine.py',engine);
-  zip.file('poi-2.5.csv',trainCSV);zip.file('poi-3.0.csv',testCSV);zip.file('DATA_SOURCES.json',JSON.stringify(sources,null,2));
-  zip.file('lab-sheet.md',sheet);zip.file('theory.md',theory);
-  zip.file('workspace.json',JSON.stringify({settings,formulas,scenario,runs},null,2));
-  zip.file('run_lab.py',`"""Run inside the extracted project folder: python run_lab.py"""\nimport json\nfrom pathlib import Path\nfrom bell_engine import dispatch\np=Path(__file__).resolve().parent\nw=json.loads((p/'workspace.json').read_text(encoding='utf-8'))\nsettings=w['settings']\nresults=[dispatch(dict(action='train',train_csv=(p/'poi-2.5.csv').read_text(encoding='utf-8'),test_csv=(p/'poi-3.0.csv').read_text(encoding='utf-8'),**settings)),dispatch(dict(action='workbook',formulas=w['formulas'])),dispatch(dict(action='debug',source=(p/'order_guard.py').read_text(encoding='utf-8')))]\n(p/'results.json').write_text(json.dumps(results,indent=2,allow_nan=False),encoding='utf-8')\nfor r in results:\n print(r['action'], ('AUC '+str(round(r['metrics']['auc'],3))) if r['action']=='train' else str(r['passed'])+'/'+str(r['total']))\nprint('Saved results.json. The workbook formulas come from workspace.json.')\n`);
-  zip.file('README.md','# Before the Bell\n\nOpen lab-sheet.md. Python 3.10 or newer, no extra packages.\n\nRun `python -m unittest -v` for your own tests, then `python run_lab.py` for all three experiments.\n\nThe Knight Capital incident is sourced from SEC Release 34-70694. The workbook and guard are course-authored. POI source CSVs are unchanged; see DATA_SOURCES.json for attribution, license and checksums.\n\nEditing an Excel file does not change workspace.json. Import that workbook into the website, check it, then download the project again to include those edits in the local experiment.\n');
-  if(workbook)zip.file('Exposure.xlsx',await workbookFile(workbook.cells,workbook.values));
-  saveBlob('Before_the_Bell_Labs_9_10_11.zip',await zip.generateAsync({type:'blob'}));
+  zip.file('bell_engine.py',engine);
+  zip.file('lab-sheet.md',risk?riskSheet:sheet);zip.file('theory.md',risk?riskTheory:theory);
+  zip.file('workspace.json',JSON.stringify(risk?{settings,scenario,runs}:{formulas,runs},null,2));
+  if(risk){
+    zip.file('poi-2.5.csv',trainCSV);zip.file('poi-3.0.csv',testCSV);zip.file('DATA_SOURCES.json',JSON.stringify(sources,null,2));
+  }else{
+    zip.file('order_guard.py',source);zip.file('test_order_guard.py',tests);
+    if(workbook)zip.file('Exposure.xlsx',await workbookFile(workbook.cells,workbook.values));
+  }
+  const experiment=risk?
+    "results=[dispatch(dict(action='train',train_csv=(p/'poi-2.5.csv').read_text(encoding='utf-8'),test_csv=(p/'poi-3.0.csv').read_text(encoding='utf-8'),**w['settings']))]":
+    "results=[dispatch(dict(action='workbook',formulas=w['formulas'])),dispatch(dict(action='debug',source=(p/'order_guard.py').read_text(encoding='utf-8')))]";
+  zip.file('run_lab.py',`"""Run inside the extracted project folder: python run_lab.py"""
+import json
+from pathlib import Path
+from bell_engine import dispatch
+p=Path(__file__).resolve().parent
+w=json.loads((p/'workspace.json').read_text(encoding='utf-8'))
+${experiment}
+(p/'results.json').write_text(json.dumps(results,indent=2,allow_nan=False),encoding='utf-8')
+for r in results:
+ print(r['action'], ('AUC '+str(round(r['metrics']['auc'],3))) if r['action']=='train' else str(r['passed'])+'/'+str(r['total']))
+print('Saved results.json.')
+`);
+  zip.file('README.md',risk?
+    '# Lab 9: Apache POI Release Review\n\nOpen lab-sheet.md. With Python 3.10 or newer, run `python run_lab.py`. No extra packages are needed. Settings come from workspace.json. results.json contains the new local run; earlier browser runs remain in workspace.json.\n\nThe POI source CSVs are unchanged. See DATA_SOURCES.json for attribution, CC BY 4.0 license and checksums.\n':
+    '# Labs 10 + 11: Before the Bell\n\nOpen lab-sheet.md. With Python 3.10 or newer, run `python -m unittest -v`, then `python run_lab.py`. No extra packages are needed. Read results.json.\n\nThe incident is documented in SEC Release 34-70694. The workbook and guard are teaching examples. Workbook formulas come from workspace.json. Editing Excel does not change that JSON. Import an edited workbook into the website, check it, then download a new project to include those edits.\n');
+  return {name:risk?'Lab09_Apache_POI.zip':'Labs10_11_Before_the_Bell.zip',blob:await zip.generateAsync({type:'blob'})};
 }
+
+export async function downloadProject(...args:Parameters<typeof buildProject>){const file=await buildProject(...args);saveBlob(file.name,file.blob);}

@@ -1,5 +1,5 @@
 import { lab78Manifest } from './lab07-08-amazon/manifest';
-import { beforeBellManifest } from './lab09-11-before-the-bell/manifest';
+import { beforeBellManifest, riskTestingManifest } from './lab09-11-before-the-bell/manifest';
 import { lab06Manifest } from './lab06-software-fusion/manifest';
 import lab05Manifest from './lab05-artifact-generation/manifest.json';
 import type { LabManifest, LabTaskItem } from './types';
@@ -253,8 +253,9 @@ labRegistryMap.set('lab06-software-fusion', lab06Manifest);
 // Labs 07 and 08 share one complete controller-generation and testing practical.
 labRegistryMap.set('lab07-software-auto-generation', lab78Manifest);
 
-// Labs 09, 10 and 11 share the Before the Bell engineering case.
-labRegistryMap.set('lab09-risk-based-testing', beforeBellManifest);
+// Lab 09 is separate; Labs 10 and 11 share the debugging case.
+labRegistryMap.set('lab09-risk-based-testing', riskTestingManifest);
+labRegistryMap.set('lab10-spreadsheet-debugging', beforeBellManifest);
 
 export class LabRegistry {
   static getLab(labId: string): LabManifest | undefined {

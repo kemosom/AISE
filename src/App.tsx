@@ -12,7 +12,7 @@ import { InstructorAccessModal } from './components/InstructorAccessModal';
 import { InstructorAdminPanel } from './components/InstructorAdminPanel';
 
 const LAB05_ID = 'lab05-artifact-generation';
-const BELL_LAB_ID = 'lab09-risk-based-testing';
+const BELL_LAB_IDS = ['lab09-risk-based-testing','lab10-spreadsheet-debugging'];
 const BELL_PREVIEW_SESSION = 'aise:before-bell:preview-access';
 
 const DEFAULT_OPEN_USER: AuthUserPublic = {
@@ -40,7 +40,7 @@ export default function App() {
   const [isInstructorPreview, setIsInstructorPreview] = useState(() => {
     if (typeof window === 'undefined') return false;
     return window.sessionStorage.getItem(BELL_PREVIEW_SESSION) === '1' &&
-      window.sessionStorage.getItem('aise:active-lab') === BELL_LAB_ID;
+      BELL_LAB_IDS.includes(window.sessionStorage.getItem('aise:active-lab') || '');
   });
   const [selectedSubmission, setSelectedSubmission] = useState<any | null>(null);
   const [labs, setLabs] = useState<LabSummary[]>([]);
@@ -78,10 +78,8 @@ export default function App() {
   }, [activeView, activeLabId]);
 
   useEffect(() => {
-    if (isInstructorPreview && activeLabId === BELL_LAB_ID) {
+    if (isInstructorPreview && BELL_LAB_IDS.includes(activeLabId || '')) {
       window.sessionStorage.setItem(BELL_PREVIEW_SESSION, '1');
-    } else {
-      window.sessionStorage.removeItem(BELL_PREVIEW_SESSION);
     }
   }, [isInstructorPreview, activeLabId]);
 
@@ -228,14 +226,18 @@ export default function App() {
 
   // A presentation/access shortcut for this unpublished practical only.
   // It does not change the student release flags or the existing admin login.
-  const handleHiddenBellPreview = () => {
-    const code = window.prompt('Before the Bell preview code');
-    if (code === null) return;
-    if (code.trim().toUpperCase() !== 'BELL911') {
-      window.alert('That preview code is not correct.');
-      return;
+  const handleHiddenBellPreview = (labId: string) => {
+    if (!BELL_LAB_IDS.includes(labId)) return;
+    if (window.sessionStorage.getItem(BELL_PREVIEW_SESSION) !== '1') {
+      const code = window.prompt('Lab preview code');
+      if (code === null) return;
+      if (code.trim().toUpperCase() !== 'BELL911') {
+        window.alert('That preview code is not correct.');
+        return;
+      }
+      window.sessionStorage.setItem(BELL_PREVIEW_SESSION, '1');
     }
-    setActiveLabId(BELL_LAB_ID);
+    setActiveLabId(labId);
     setIsInstructorPreview(true);
     setActiveView('lab');
   };
@@ -289,7 +291,7 @@ export default function App() {
             fetchLabs();
           }
         }}
-        isInstructorPreview={isInstructorPreview}
+        isInstructorPreview={isInstructorPreview && !BELL_LAB_IDS.includes(activeLabId || '')}
         onExitPreview={() => {
           setIsInstructorPreview(false);
           setActiveView(instructorData ? 'instructor' : 'dashboard');

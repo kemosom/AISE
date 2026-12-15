@@ -550,7 +550,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
   const handleOpenVerification = () => {
     setViewMode('code');
-    if (!['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing'].includes(labId)) setIsTestHarnessOpen(true);
+    if (!['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId)) setIsTestHarnessOpen(true);
   };
 
   if (loading) {
@@ -582,7 +582,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   ).length;
 
   return (
-    <div className={'h-[calc(100vh-3.5rem)] flex flex-col bg-slate-100 overflow-hidden'+(labId === 'lab09-risk-based-testing' ? ' bell-workspace' : '')}>
+    <div className={'h-[calc(100vh-3.5rem)] flex flex-col bg-slate-100 overflow-hidden'+(['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? ' bell-workspace' : '')}>
       {/* Top Workspace Toolbar */}
       <div className="bg-white border-b border-slate-200 px-4 h-12 flex items-center justify-between shadow-2xs z-20">
         <div className="flex items-center space-x-3">
@@ -699,7 +699,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* Only show execution controls when coding */}
         <div className="flex items-center gap-2">
-          {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing'].includes(labId) && (
+          {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) && (
             <>
               <button
                 onClick={handleResetStarterCode}
@@ -765,8 +765,8 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* VIEW 0: THEORY & LABSHEET ARTICLE (MEDIUM STYLE WITH ANNOTATIONS) */}
         {viewMode === 'theory' && (
-          labId === 'lab09-risk-based-testing' ? (
-            <BeforeBellBriefing onBegin={() => setViewMode('code')} />
+          ['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? (
+            <BeforeBellBriefing mode={labId === 'lab09-risk-based-testing' ? 'risk' : 'debugging'} onBegin={() => setViewMode('code')} />
           ) : labId === 'lab04-software-repair-agents' ? (
             <Lab04Theory onOpenNotebook={() => setViewMode('notebook')} />
           ) : (
@@ -783,7 +783,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         {/* VIEW 1: STEP-BY-STEP WORKFLOW */}
         {viewMode === 'steps' && (
-          labId === 'lab09-risk-based-testing' ? (
+          ['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? (
             <LabTheoryArticle
               manifest={{...manifest,instructionsMarkdown:manifest.labSheetMarkdown || manifest.instructionsMarkdown}}
               studentName={reportState.studentName || user.name}
@@ -831,10 +831,12 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           />
         )}
 
-        {viewMode === 'code' && labId === 'lab09-risk-based-testing' && (
+        {viewMode === 'code' && ['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) && (
           <BeforeBellStudio
-            source={files.find(file => file.name === 'order_guard.py')?.content ?? manifest.starterFiles[0].content}
-            tests={files.find(file => file.name === 'test_order_guard.py')?.content ?? manifest.starterFiles[1].content}
+            key={labId}
+            mode={labId === 'lab09-risk-based-testing' ? 'risk' : 'debugging'}
+            source={files.find(file => file.name === 'order_guard.py')?.content ?? manifest.starterFiles[0]?.content ?? ''}
+            tests={files.find(file => file.name === 'test_order_guard.py')?.content ?? manifest.starterFiles[1]?.content ?? ''}
             onSourceChange={value => handleAmazonFileChange('order_guard.py', value)}
             onTestsChange={value => handleAmazonFileChange('test_order_guard.py', value)}
             onReplaceFiles={(source, tests) => {
@@ -855,7 +857,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
         )}
 
         {/* VIEW 2: CODE WORKSPACE */}
-        {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing'].includes(labId) && (
+        {viewMode === 'code' && !['lab06-software-fusion','lab07-software-auto-generation','lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) && (
           <div className="h-full flex overflow-hidden bg-slate-950">
             <div className="flex-1 min-w-0 h-full">
               <MonacoEditorPanel

@@ -47,7 +47,7 @@ interface StudentDashboardProps {
   user: AuthUserPublic;
   labs: LabSummary[];
   onSelectLab: (labId: string) => void;
-  onHiddenBellPreview?: () => void;
+  onHiddenBellPreview?: (labId: string) => void;
   onRefresh: () => void;
   error?: string | null;
   isLoading?: boolean;
@@ -72,16 +72,16 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const orbARef = useRef<HTMLDivElement | null>(null);
   const orbBRef = useRef<HTMLDivElement | null>(null);
   const orbCRef = useRef<HTMLDivElement | null>(null);
-  const bellPreviewClicksRef = useRef<number[]>([]);
+  const bellPreviewClicksRef = useRef<Record<string,number[]>>({});
 
-  const handleHiddenBellClick = () => {
+  const handleHiddenBellClick = (labId: string) => {
     const now = Date.now();
-    const clicks = bellPreviewClicksRef.current.filter(timestamp => now - timestamp < 4000);
+    const clicks = (bellPreviewClicksRef.current[labId] || []).filter(timestamp => now - timestamp < 4000);
     clicks.push(now);
-    bellPreviewClicksRef.current = clicks;
+    bellPreviewClicksRef.current[labId] = clicks;
     if (clicks.length >= 5) {
-      bellPreviewClicksRef.current = [];
-      onHiddenBellPreview?.();
+      bellPreviewClicksRef.current[labId] = [];
+      onHiddenBellPreview?.(labId);
     }
   };
 
@@ -263,13 +263,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   }`}
                 >
                   <div>
-                    {lab.id === 'lab09-risk-based-testing' ? (
+                    {['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(lab.id) ? (
                       <button
                         type="button"
-                        onClick={handleHiddenBellClick}
+                        onClick={() => handleHiddenBellClick(lab.id)}
                         className="font-mono text-xs text-slate-500 bg-transparent border-0 p-0 text-left cursor-default focus-visible:outline-2 focus-visible:outline-slate-500"
                       >
-                        LABS 09 + 10 + 11
+                        {lab.combinedLabNumbers ? 'LABS 10 + 11' : 'LAB 09'}
                       </button>
                     ) : <span className="font-mono text-xs text-slate-500">
                       {isExam
