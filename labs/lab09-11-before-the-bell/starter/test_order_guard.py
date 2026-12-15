@@ -1,4 +1,4 @@
-"""Add a boundary test from your Lab 9 test scenario.
+"""Add a boundary test for one of the three order-control rules.
 Run this file with the same order_guard.py you are checking.
 """
 import unittest
@@ -11,7 +11,7 @@ class MyBoundaryTests(unittest.TestCase):
         self.assertTrue(can_send(1000, 10, 20, 2000, False))
 
     # TODO: add a test_... method with an assertion.
-    # Use the inputs and expected result you wrote in Lab 9.
+    # Use the inputs and expected result you wrote in Step 5.
 
 
 if __name__ == '__main__':
