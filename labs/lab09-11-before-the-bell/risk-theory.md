@@ -1,25 +1,23 @@
 # Choosing what to test
 
-## The Apache POI case
+## The problem
 
-Apache POI is an open-source Java library for reading and writing Microsoft document formats. Imagine that your team is reviewing its next release. There are too many classes to inspect within the available time. Which classes should you inspect first?
+Apache POI is a Java library for reading and writing Microsoft Office files. A release can contain hundreds of classes. A team with limited time needs a reasoned way to choose what to inspect first.
 
-Use published measurements and recorded defect counts from two real POI releases. Train on version 2.5 and evaluate on version 3.0. Your task is to compare testing priorities using historical evidence, rather than claim that you have found new faults in the current product.
+## What the model does
 
-## What the AI does
+The supplied logistic-regression model learns from measurements of POI 2.5 classes, including size, complexity and connections to other classes. A recorded defect count supplies a yes/no label. The model then predicts a score between 0 and 1 for classes in POI 3.0. That score estimates defect likelihood. It does not prove that a class is faulty.
 
-Logistic regression learns a relationship between class measurements and a yes/no defect label. Inputs include lines of code, complexity and coupling. A higher score means the model considers that class more likely to have a recorded defect. The original defect count supplies the label; it is never used as an input.
+Some older-release rows are held aside to check learning. Input scaling uses training rows only. The later-release defect labels are used for evaluation, not prediction. Zero-line classes and unchanged class/measurement matches are excluded from the later-release evaluation.
 
-The older release is split into fitting and validation rows. Only fitting rows update the weights and determine input scaling. The later release is kept for evaluation. Zero-line classes and unchanged class/metric matches are excluded from that evaluation.
+## What your code does
 
-Training and validation loss measure prediction error. Lower is better. A decreasing training curve does not guarantee good later-release predictions. ROC AUC measures whether defective classes tend to receive higher scores. AUC 0.5 represents chance-level ordering. Recall is the proportion of defective classes predicted positive at the stated threshold.
+A large class with a high score can use most of the review budget. Your Python calculates score per line, sorts the classes and selects those that fit. It must keep checking after a class is skipped. This is a greedy selection rule: it makes a choice at each point rather than searching every possible combination. It is not guaranteed to find the best possible selection.
 
-## The software engineering decision
+Compare your plan with reviewing the smallest classes first and with random ordering at the same budget. Lines of code stand in for review effort. Historical defect labels show how many previously defective classes your plan covers. The exercise does not run Apache POI tests or measure actual review time.
 
-An accurate classifier may still produce an expensive inspection plan. A large, risky class can consume most of the budget. Risk per line divides the predicted score by class size. Smallest-first is a useful baseline because it can cover many classes cheaply. Compare both with risk-first, largest-first and 200 seeded random orders using the same budget.
-
-Lines of code are a proxy for inspection effort. Historically defective classes covered are a proxy for inspection yield. This experiment does not execute Apache POI tests or measure actual debugging time. Also consider impact. A lower-scoring class that corrupts a customer's workbook may deserve a test before a higher-scoring class with a minor display problem.
+The software engineering skill is to integrate an imperfect model into a decision rule, respect a resource limit and test the rule separately from the model. The impact of a failure still matters. A workbook-corruption fault can deserve urgent testing even if its predicted score is low.
 
 ## Sources
 
-[Apache POI project](https://poi.apache.org/). Dataset: [Marian Jureckzo, DOI 10.5281/zenodo.322443](https://zenodo.org/records/322443), CC BY 4.0. The source CSV files are preserved unchanged in the project download.
+[Apache POI](https://poi.apache.org/). Dataset: [Marian Jureckzo, DOI 10.5281/zenodo.322443](https://zenodo.org/records/322443), CC BY 4.0.

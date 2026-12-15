@@ -10,8 +10,8 @@ class MyBoundaryTests(unittest.TestCase):
         # Keep this example. Add your own test method below it.
         self.assertTrue(can_send(1000, 10, 20, 2000, False))
 
-    # TODO: add a test_... method with an assertion.
-    # Use the inputs and expected result you wrote in Step 5.
+    # Add three test_ methods: mixed versions, pending shares,
+    # and an order that exceeds the total exposure limit.
 
 
 if __name__ == '__main__':

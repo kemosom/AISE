@@ -208,7 +208,9 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
 
         setFiles(
           savedFiles && savedFiles.length > 0
-            ? savedFiles
+            ? ['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId)
+              ? loadedManifest.starterFiles.map(file => savedFiles.find(saved=>saved.name===file.name) || file)
+              : savedFiles
             : loadedManifest.starterFiles
         );
         setReportState(mergeReportWithTemplate(savedReport, loadedManifest));
@@ -489,7 +491,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
     const newContent = `${currentContent}[Captured Execution Output]\n${output}`;
 
     const updatedSections = reportState.sections.map((s) =>
-      s.id === targetSection.id ? { ...s, content: newContent } : s
+      s.id === targetSection.id ? { ...s, content: newContent, ...(['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? {codeSnapshots:files.map(file=>({title:file.name,code:file.content,language:file.language}))} : {}) } : s
     );
 
     handleUpdateReportState({ ...reportState, sections: updatedSections });
@@ -835,13 +837,15 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           <BeforeBellStudio
             key={labId}
             mode={labId === 'lab09-risk-based-testing' ? 'risk' : 'debugging'}
-            source={files.find(file => file.name === 'order_guard.py')?.content ?? manifest.starterFiles[0]?.content ?? ''}
-            tests={files.find(file => file.name === 'test_order_guard.py')?.content ?? manifest.starterFiles[1]?.content ?? ''}
-            onSourceChange={value => handleAmazonFileChange('order_guard.py', value)}
-            onTestsChange={value => handleAmazonFileChange('test_order_guard.py', value)}
-            onReplaceFiles={(source, tests) => {
-              const contents: Record<string,string> = {'order_guard.py': source, 'test_order_guard.py': tests};
-              const updated = files.map(file => contents[file.name] === undefined ? file : {...file,content:contents[file.name]});
+            source={files.find(file => file.name === (labId === 'lab09-risk-based-testing' ? 'review_policy.py' : 'order_guard.py'))?.content ?? manifest.starterFiles[0]?.content ?? ''}
+            tests={files.find(file => file.name === (labId === 'lab09-risk-based-testing' ? 'test_review_policy.py' : 'test_order_guard.py'))?.content ?? manifest.starterFiles[1]?.content ?? ''}
+            auditSource={files.find(file => file.name === 'exposure_check.py')?.content ?? manifest.starterFiles.find(file => file.name === 'exposure_check.py')?.content ?? ''}
+            onAuditChange={value => handleAmazonFileChange('exposure_check.py',value)}
+            onSourceChange={value => handleAmazonFileChange(labId === 'lab09-risk-based-testing' ? 'review_policy.py' : 'order_guard.py', value)}
+            onTestsChange={value => handleAmazonFileChange(labId === 'lab09-risk-based-testing' ? 'test_review_policy.py' : 'test_order_guard.py', value)}
+            onReplaceFiles={(source, tests, audit) => {
+              const contents: Record<string,string> = labId === 'lab09-risk-based-testing' ? {'review_policy.py':source,'test_review_policy.py':tests} : {'order_guard.py':source,'test_order_guard.py':tests,...(audit===undefined?{}:{'exposure_check.py':audit})};
+              const updated = manifest.starterFiles.map(file => ({...file,content:contents[file.name] ?? files.find(existing=>existing.name===file.name)?.content ?? file.content}));
               setFiles(updated);
               setTestStats(null);
               setCodeSaveStatus('Saving...');

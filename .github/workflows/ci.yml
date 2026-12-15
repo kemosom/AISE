@@ -62,3 +62,6 @@ jobs:
 
       - name: Validate Labs 09-11 data, leakage controls, spreadsheet and repair checks
         run: python scripts/validate_lab911.py
+
+      - name: Validate student coding tasks and real-data selections
+        run: python scripts/validate_coding_tasks.py

@@ -61,9 +61,9 @@ assert engine.metrics([0,1],[.5,.5])['auc']==.5
 assert engine.metrics([0,1],[.1,.9])['auc']==1
 assert engine.metrics([0,1],[.9,.1])['auc']==0
 (LAB/'solutions/order_guard.py').write_text(fixed)
-tests=(LAB/'starter/test_order_guard.py').read_text().replace('    # TODO: add a test_... method with an assertion.', '    def test_total_exposure_blocks_order(self):\n        self.assertFalse(can_send(1801, 10, 20, 2000, False))')
-extra=engine.student_tests({'source':fixed,'tests':tests,'baseline_source':source})
-assert extra['candidate']['passed']==extra['candidate']['total']==2
+tests=(LAB/'starter/test_order_guard.py').read_text().replace("\n\nif __name__", "\n\n    def test_mixed_versions(self):\n        self.assertFalse(deployment_ready(['v2']*7+['v1'],'v2'))\n\n    def test_pending_shares(self):\n        self.assertEqual(remaining_quantity(100,40,20),40)\n\n    def test_total_exposure_blocks_order(self):\n        self.assertFalse(can_send(1801,10,20,2000,False))\n\n\nif __name__")
+extra=engine.student_tests({'source':fixed,'tests':tests,'baseline_source':source,'minimum_tests':4})
+assert extra['candidate']['passed']==extra['candidate']['total']==4
 assert extra['baseline']['passed']==1
 try: engine.student_tests({'source':fixed,'tests':(LAB/'starter/test_order_guard.py').read_text(),'baseline_source':source})
 except ValueError: pass

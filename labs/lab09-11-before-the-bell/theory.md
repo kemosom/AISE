@@ -1,27 +1,23 @@
-# Before the Bell
+# Check the numbers and the code
 
-## The case
+## The Knight Capital case
 
-On 1 August 2012, Knight Capital's order router generated millions of unintended orders. One of eight servers had missed a deployment. Old code remained callable, and a quantity-tracking failure allowed orders to continue after the intended quantity had been filled. The incident lasted about 45 minutes and caused a loss of more than $460 million.
+On 1 August 2012, one of Knight Capital's eight order-router servers missed an update. A reused flag activated old code on that server. Orders continued after the intended quantity had been filled. The incident lasted about 45 minutes and caused a loss of more than $460 million. The [SEC findings](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf) describe failures in deployment, testing and controls.
 
-You are reviewing an order-control release before it can be used. Your job is to check the exposure calculation and repair the controls that decide whether another order may be sent.
+The spreadsheet and Python in this lab are teaching examples. They are not the company's production files. They let you practise checking the kinds of rules that should stop an unsafe order.
 
-The historical case comes from the [SEC's findings, paragraphs 12–18](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf). The trading records, workbook and Python service in this lab were written for this exercise.
+## Checking a spreadsheet with Python
 
-## 1. Follow the spreadsheet calculation
+A spreadsheet total can be wrong because an earlier row formula is wrong. Your checker calculates exposure from the original inputs instead of copying the spreadsheet formula. This gives you an independent answer to compare with the reported amount.
 
-Each row describes one server's outstanding shares. Remaining shares equal requested minus filled, with a lower bound of zero. Exposure equals remaining shares multiplied by price. The total must include all eight servers.
+The rows use this rule: remaining shares equal requested minus filled, with a minimum of zero. Exposure equals remaining shares multiplied by price. The total includes every row. If the correct total exceeds the limit, fixing the formulas should reveal that problem.
 
-An incorrect total can be a symptom of an earlier formula error. Follow the cell dependencies before changing the total. The formula inspector compares relative-reference patterns in repeated rows and checks whether the total includes the required range. This is explicit automated reasoning, not a trained language model.
+This is the spreadsheet-debugging part of the lab. You write an independent check, trace which cells depend on a wrong value, repair the formula and rerun the check. The website also compares repeated formula patterns to suggest cells worth inspecting.
 
-The inspector proposes suspicious cells and candidate formulas. It does not prove that its suggestions are correct. Compare the ranking with the seeded root faults, then check repaired calculations against independent requirements. Precision@3 is the number of actual root-fault cells among the first three suggestions, divided by three.
+## Repairing and testing Python
 
-## 2. Locate and repair the Python faults
+The order guard must check all server versions, reserve shares already in pending orders and include current exposure when approving a new order. A test calls a function with known inputs and compares the answer with the requirement. Extra test inputs probe values near boundaries, such as an exact-limit order and an order just above it.
 
-The order guard makes three decisions: is the release deployed everywhere, how many shares remain after allowing for orders already in flight, and is the next order within the aggregate exposure limit?
+The runner records which lines passing and failing tests execute. It uses those counts to list lines worth investigating. This method is called spectrum-based fault localisation. The ranking uses the Ochiai score. A high position is a clue, not proof that a line caused the failure. Lines can tie when the same tests run both.
 
-Run the original file. The engine records which source lines execute in every passing and failing test. This is an execution spectrum. Ochiai assigns higher suspiciousness to lines associated with failures. A high score is a place to investigate, not proof that the line is wrong. Several lines can tie because they always execute together.
-
-The patch search tries bounded replacement templates for the three documented rules and actually executes each candidate. A candidate that passes the visible suite must also pass the separate generated boundary checks. Passing these checks is evidence about the checked inputs, not a proof for every possible input.
-
-You may ask an AI coding tool to explain a failure or propose a repair. Keep its suggestion and explain how you checked it. A release decision should refer to the spreadsheet checks, the regression results and any unresolved issue.
+This is the software-debugging part. You can ask an AI coding tool to explain a failed test and suggest a repair. You remain responsible for checking its answer. Write tests that fail on the original mistakes and pass on the repaired code. Passing the supplied examples does not prove that every possible input is safe.

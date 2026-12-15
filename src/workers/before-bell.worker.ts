@@ -6,7 +6,7 @@ async function execute(message:any){
   const {id,engine,request}=message;
   try{
     if(!ready){
-      self.postMessage({type:'progress',text:'Loading Python. The first run takes a little longer.'});
+      self.postMessage({type:'progress',text:'Starting Python…'});
       ready=(async()=>{const runtime=await import(/* @vite-ignore */ root+'pyodide.mjs');return runtime.loadPyodide({indexURL:root});})();
     }
     const py=await ready;

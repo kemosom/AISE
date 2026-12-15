@@ -1,6 +1,7 @@
 """Executable experiments for Before the Bell. Python 3.10+, standard library only."""
 import ast
 import csv
+import copy
 import hashlib
 import io
 import json
@@ -14,7 +15,7 @@ import unittest
 from collections import Counter
 from datetime import datetime, timezone
 
-VERSION = 3
+VERSION = 4
 FEATURES = ['loc', 'wmc', 'cbo', 'rfc', 'lcom', 'ce', 'npm', 'max_cc']
 
 
@@ -349,38 +350,195 @@ def debug_guard(request):
                 generated_failures=[r for r in generated if not r['passed']][:8],source_sha256=stamp(source))
 
 
+def load_student(source, filename, names):
+    if not isinstance(source, str) or len(source) > 30000:
+        raise ValueError('Keep the Python file under 30,000 characters.')
+    namespace = {'__name__': filename[:-3]}
+    exec(compile(source, filename, 'exec'), namespace)
+    for name in names:
+        if not callable(namespace.get(name)):
+            raise ValueError('Keep the function named ' + name + '.')
+    return namespace
+
+
+def check_review_policy(request):
+    source = request['source']
+    functions = load_student(source, 'review_policy.py', ['review_priority', 'choose_classes'])
+    checks = []
+    for i, (p, loc) in enumerate([(.9, 900), (.6, 100), (.8, 400), (0, 20), (1, 1)]):
+        row = dict(name='Class' + str(i), p=p, loc=loc)
+        before = copy.deepcopy(row)
+        try:
+            actual = functions['review_priority'](row)
+            ok = type(actual) in (int, float) and math.isfinite(actual) and math.isclose(actual, p / loc, abs_tol=1e-12) and row == before
+            error = None
+        except Exception as exc:
+            actual, ok, error = None, False, type(exc).__name__ + ': ' + str(exc)
+        checks.append(dict(name='Priority: score '+str(p)+' / '+str(loc)+' lines', passed=ok,
+                           expected=p/loc, actual=actual if type(actual) in (int,float) and math.isfinite(actual) else str(actual), error=error))
+    fixture = lambda name, loc, p: dict(name=name, loc=loc, p=p)
+    cases = [
+        ('Empty data', [], 100),
+        ('Zero budget', [fixture('A', 10, .8)], 0),
+        ('Exactly fills budget', [fixture('A', 100, .8)], 100),
+        ('Skip a large class and continue', [fixture('Large', 1000, 1), fixture('Small', 5, .001)], 10),
+        ('Use score per line, not score alone', [fixture('Large', 900, .9), fixture('Small', 100, .6)], 100),
+        ('Equal priorities keep input order', [fixture('A', 20, .2), fixture('B', 40, .4)], 40),
+        ('Budget covers every class', [fixture('A', 30, .7), fixture('B', 50, .2)], 100),
+        ('Skip without stopping the loop', [fixture('A', 40, .8), fixture('B', 50, .5), fixture('C', 10, .05)], 50),
+    ]
+    for seed in range(8):
+        rng = random.Random(400 + seed)
+        cases.append(('Extra budget example '+str(seed+1), [fixture('C'+str(i), rng.randint(1,80), rng.random()) for i in range(8)], 100))
+    for name, rows, budget in cases:
+        expected, used = [], 0
+        for row in sorted(rows, key=lambda r:r['p']/r['loc'], reverse=True):
+            if used + row['loc'] <= budget:
+                expected.append(row['name'])
+                used += row['loc']
+        supplied = copy.deepcopy(rows)
+        try:
+            actual = functions['choose_classes'](supplied, budget)
+            ok = type(actual) is list and actual == expected and supplied == rows
+            error = None
+        except Exception as exc:
+            actual, ok, error = None, False, type(exc).__name__+': '+str(exc)
+        checks.append(dict(name=name, passed=ok, expected=expected,
+                           actual=actual if isinstance(actual,(list,str,int,float,bool,type(None))) else str(actual), error=error))
+    passed = sum(c['passed'] for c in checks)
+    output = dict(checks=checks, passed=passed, total=len(checks), source_sha256=stamp(source))
+    if request.get('rows') is not None and passed == len(checks):
+        labelled = request['rows']
+        rows = [{k:r[k] for k in ('name','loc','p')} for r in labelled]
+        before = copy.deepcopy(rows)
+        selected = functions['choose_classes'](rows, int(request['budget']))
+        by_name = {r['name']:r for r in labelled}
+        if (type(selected) is not list or any(type(n) is not str or n not in by_name for n in selected)
+                or len(set(selected)) != len(selected) or rows != before):
+            raise ValueError('Return unique class names from the supplied rows without changing the input.')
+        used = sum(by_name[n]['loc'] for n in selected)
+        if used > request['budget']:
+            raise ValueError('Your selection exceeds the available lines.')
+        output['selection'] = dict(names=selected, classes=len(selected), used=used,
+                                   found=sum(by_name[n]['defects']>0 for n in selected),
+                                   selected=[by_name[n] for n in selected])
+        output['prediction_sha256'] = stamp([before, request['budget']])
+        def inspect(order):
+            selected, used = [], 0
+            for row in order:
+                if used+row['loc'] <= request['budget']:
+                    selected.append(row)
+                    used += row['loc']
+            return dict(classes=len(selected),used=used,found=sum(r['defects']>0 for r in selected))
+        smallest=inspect(sorted(labelled,key=lambda r:(r['loc'],r['name'])))
+        random_plans=[]
+        for seed in range(200):
+            order=labelled[:]
+            random.Random(1017+seed).shuffle(order)
+            random_plans.append(inspect(order))
+        output['comparisons']=[dict(strategy='Your Python',classes=len(selected),used=used,found=output['selection']['found']),
+            dict(strategy='Smallest classes first',**smallest),
+            dict(strategy='Random order (200 runs)',**{k:statistics.mean(r[k] for r in random_plans) for k in ('classes','used','found')})]
+        output['budget']=int(request['budget'])
+
+    return output
+
+
+def audit_workbook(request):
+    source = request['source']
+    function = load_student(source, 'exposure_check.py', ['check_exposure'])['check_exposure']
+    def expected(rows, reported, limit):
+        total, wrong = 0.0, []
+        for row in rows:
+            amount = max(0, row['requested']-row['filled'])*row['price']
+            total += amount
+            if abs(row['reported_exposure']-amount) >= 1e-6:
+                wrong.append(row['server'])
+        return dict(total=total, wrong_rows=wrong, total_matches=abs(reported-total)<1e-6, within_limit=total<=limit)
+    row = lambda name,q,f,p,r: dict(server=name,requested=q,filled=f,price=p,reported_exposure=r)
+    cases = [
+        ('Correct row and total', [row('A',100,40,2,120)], 120, 200),
+        ('Wrong row amount', [row('A',100,40,2,200)], 200, 200),
+        ('Wrong total only', [row('A',100,40,2,120)], 100, 200),
+        ('Filled exceeds requested', [row('A',40,50,2,0)], 0, 100),
+        ('Exactly at the limit', [row('A',100,40,2,120)], 120, 120),
+        ('Above the limit', [row('A',100,40,2,120)], 120, 119),
+        ('No rows', [], 0, 0),
+        ('Check every row', [row('A',100,40,2,200),row('B',80,50,3,90),row('C',60,50,5,0)], 340, 200),
+        ('Decimal prices', [row('A',7,4,12.5,37.5)], 37.5, 40),
+        ('Round-off in a reported amount', [row('A',3,0,.1,.3)], .3, 1),
+    ]
+    checks=[]
+    def run(rows, reported, limit):
+        supplied=copy.deepcopy(rows)
+        actual=function(supplied, reported, limit)
+        want=expected(rows, reported, limit)
+        ok=(type(actual) is dict and set(actual)==set(want)
+            and type(actual['total']) in (int,float) and math.isfinite(actual['total'])
+            and abs(actual['total']-want['total'])<1e-6
+            and actual['wrong_rows']==want['wrong_rows']
+            and type(actual['total_matches']) is bool and actual['total_matches']==want['total_matches']
+            and type(actual['within_limit']) is bool and actual['within_limit']==want['within_limit']
+            and supplied==rows)
+        return actual,want,ok
+    for name,rows,reported,limit in cases:
+        try:
+            actual,want,ok=run(rows,reported,limit)
+            error=None
+        except Exception as exc:
+            actual,want,ok,error=None,expected(rows,reported,limit),False,type(exc).__name__+': '+str(exc)
+        checks.append(dict(name=name,passed=ok,actual=actual,expected=want,error=error))
+    book=workbook({'formulas':request.get('formulas',{})})
+    rows=[dict(server=book['cells']['A'+str(i)],requested=book['values']['B'+str(i)],
+               filled=book['values']['C'+str(i)],price=book['values']['D'+str(i)],
+               reported_exposure=book['values']['F'+str(i)]) for i in range(2,10)]
+    actual=None
+    if all(c['passed'] for c in checks):
+        actual,want,ok=run(rows,book['values']['F11'],book['limit'])
+        checks.append(dict(name='Current spreadsheet',passed=ok,actual=actual,expected=want,error=None))
+    return dict(checks=checks,passed=sum(c['passed'] for c in checks),total=len(checks),
+                audit=actual,rows=rows,workbook=book,source_sha256=stamp(source),formula_sha256=book['formula_sha256'])
+
+
 def student_tests(request):
     source=request['source']
     tests=request['tests']
-    tree=ast.parse(tests,'test_order_guard.py')
+    module_name=request.get('module_name','order_guard')
+    if module_name not in ('order_guard','review_policy'): raise ValueError('Unknown test module.')
+    test_file='test_'+module_name+'.py'
+    tree=ast.parse(tests,test_file)
     methods=[n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name.startswith('test_')]
-    if not 2<=len(methods)<=12:
-        raise ValueError('Keep the starter test and add your own test_ method. Use between 2 and 12 test methods.')
+    minimum=request.get('minimum_tests',2)
+    if type(minimum) is not int or not 2<=minimum<=12: raise ValueError('Invalid minimum test count.')
+    if not minimum<=len(methods)<=12:
+        raise ValueError('Keep the starter test and add your own test_ methods. Run between '+str(minimum)+' and 12 test methods.')
     def run(handler):
-        module=types.ModuleType('order_guard')
-        exec(compile(handler,'order_guard.py','exec'),module.__dict__)
-        previous=sys.modules.get('order_guard')
-        sys.modules['order_guard']=module
+        module=types.ModuleType(module_name)
+        exec(compile(handler,module_name+'.py','exec'),module.__dict__)
+        previous=sys.modules.get(module_name)
+        sys.modules[module_name]=module
         namespace={'__name__':'student_boundary_tests'}
         try:
-            exec(compile(tests,'test_order_guard.py','exec'),namespace)
+            exec(compile(tests,test_file,'exec'),namespace)
             suite=unittest.TestSuite()
             for value in namespace.values():
                 if isinstance(value,type) and issubclass(value,unittest.TestCase) and value is not unittest.TestCase:
                     suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(value))
             output=io.StringIO()
             result=unittest.TextTestRunner(stream=output,verbosity=2).run(suite)
-            if result.testsRun<2: raise ValueError('The file must execute at least two tests.')
+            if result.testsRun<minimum: raise ValueError('The file must execute at least '+str(minimum)+' tests.')
             return dict(passed=result.testsRun-len(result.failures)-len(result.errors)-len(result.skipped),total=result.testsRun,ok=result.wasSuccessful() and not result.skipped,output=output.getvalue())
         finally:
-            if previous is None: sys.modules.pop('order_guard',None)
-            else: sys.modules['order_guard']=previous
+            if previous is None: sys.modules.pop(module_name,None)
+            else: sys.modules[module_name]=previous
     return dict(candidate=run(source),baseline=run(request['baseline_source']),source_sha256=stamp(source),tests_sha256=stamp(tests))
 
 
 def dispatch(request):
     action=request.get('action')
     if action=='train': result=train(request)
+    elif action=='review': result=check_review_policy(request)
+    elif action=='audit': result=audit_workbook(request)
     elif action=='workbook': result=workbook(request)
     elif action=='debug': result=debug_guard(request)
     elif action=='student_tests': result=student_tests(request)
