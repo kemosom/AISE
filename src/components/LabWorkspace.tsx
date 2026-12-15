@@ -488,7 +488,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
     if (!targetSection) return;
 
     const currentContent = targetSection.content ? `${targetSection.content}\n\n` : '';
-    const newContent = `${currentContent}[Captured Execution Output]\n${output}`;
+    const newContent = `${currentContent}${['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? '' : '[Captured Execution Output]\n'}${output}`;
 
     const updatedSections = reportState.sections.map((s) =>
       s.id === targetSection.id ? { ...s, content: newContent, ...(['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? {codeSnapshots:files.map(file=>({title:file.name,code:file.content,language:file.language}))} : {}) } : s
