@@ -92,7 +92,7 @@ export default function App() {
 
       const summaries: LabSummary[] = manifests.map((manifest) => {
         // Released student laboratories. Instructor previews are separate.
-        const isUnlocked = manifest.labNumber <= 7;
+        const isUnlocked = manifest.labNumber <= 7 || manifest.id === 'lab09-risk-based-testing';
 
         return {
           id: manifest.id,

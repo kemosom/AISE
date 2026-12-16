@@ -185,7 +185,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           throw new Error('Laboratory module not found.');
         }
 
-        if (loadedManifest.labNumber > 7 && !isInstructorPreview) {
+        if (loadedManifest.labNumber > 7 && loadedManifest.id !== 'lab09-risk-based-testing' && !isInstructorPreview) {
           throw new Error('This laboratory is not released yet.');
         }
 
