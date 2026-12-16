@@ -4,7 +4,7 @@
 2. Pending child orders reserve shares. Do not send those shares again.
 3. The current exposure PLUS the next order must stay within the limit.
    An order exactly at the limit is allowed. The halt switch always blocks it.
-Keep the function names and the supplied input checks.
+Keep the function names and the input checks.
 """
 from math import isfinite
 

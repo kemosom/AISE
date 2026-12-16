@@ -27,7 +27,7 @@ export const riskTestingManifest:LabManifest={
     {id:'results',title:'Results and code',required:true,placeholder:'Use Attach results and code on the Code tab.'}
   ]},
   tasks:[
-    {id:'risk-model',title:'Train the supplied model',description:'Read its class scores.',category:'analysis',action:'code'},
+    {id:'risk-model',title:'Train the model',description:'Read its class scores.',category:'analysis',action:'code'},
     {id:'risk-code',title:'Complete the selection functions',description:'Write priority and budget-selection logic.',category:'code',action:'code'},
     {id:'risk-test',title:'Write tests and compare budgets',description:'Check exact-fit and oversized classes.',category:'test',action:'code'},
     {id:'risk-report',title:'Explain your work',description:'Attach results and Python code.',category:'report',action:'report'}

@@ -1,7 +1,7 @@
 """Check the spreadsheet without trusting its formulas.
 
 Each row contains server, requested, filled, price and reported_exposure.
-All supplied numbers are finite and non-negative.
+All input numbers are finite and non-negative.
 """
 
 

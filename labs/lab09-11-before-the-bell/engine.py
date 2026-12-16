@@ -415,7 +415,7 @@ def check_review_policy(request):
         by_name = {r['name']:r for r in labelled}
         if (type(selected) is not list or any(type(n) is not str or n not in by_name for n in selected)
                 or len(set(selected)) != len(selected) or rows != before):
-            raise ValueError('Return unique class names from the supplied rows without changing the input.')
+            raise ValueError('Return unique class names from the input rows without changing the input.')
         used = sum(by_name[n]['loc'] for n in selected)
         if used > request['budget']:
             raise ValueError('Your selection exceeds the available lines.')

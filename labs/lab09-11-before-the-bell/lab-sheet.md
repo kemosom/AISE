@@ -6,11 +6,11 @@ Work in the **Code** tab. Write and run the Python on the website. Your submissi
 
 ## 1. Write a spreadsheet checker
 
-Complete `check_exposure` in `exposure_check.py`. Each input row contains a server name, requested shares, filled shares, price and reported exposure.
+Complete `check_exposure` in `exposure_check.py`. A server is a computer running part of the order system. An order requests shares to be traded. Filled shares have completed their trades. Each input row is a Python dictionary containing a server name, requested shares, filled shares, price and reported exposure. For this exercise, exposure is the value of requested shares not yet filled.
 
 1. Calculate remaining shares with `max(0, requested - filled)`.
 2. Multiply by price and add the result to your total.
-3. Compare your amount with `reported_exposure`. Add the server name to `wrong_rows` when the difference is at least `1e-6`.
+3. Compare your amount with `reported_exposure`. Add the server name to `wrong_rows` when the difference is at least `1e-6`, which means 0.000001. This tolerance allows tiny rounding differences in calculated amounts.
 4. Return the total, wrong rows, whether the reported total matches, and whether your total is at most the limit. Keep the input rows unchanged.
 
 Example: 100 shares requested, 40 filled, price $2. Exposure is $120. If that row reports $200, mark the server as wrong.
@@ -31,11 +31,11 @@ Click **Run order tests** before editing `order_guard.py`. Read a failed example
 2. Subtract both filled and pending shares.
 3. Check current exposure plus the new order against the limit. Allow an exact-limit order. Block orders during a halt.
 
-Keep the supplied input checks. Run again after each repair. Finish with 19/19 order tests and 65/65 extra inputs passing. You may ask an AI tool to explain a failure and suggest a repair. Check its suggestion with the tests.
+Keep the checks at the start of each function. These reject invalid inputs such as negative share counts. Run again after each repair. Finish with 19/19 order tests and 65/65 extra inputs passing. You may ask an AI tool to explain a failure and suggest a repair. Check its suggestion with the tests.
 
 ## 4. Write tests for your repairs
 
-Keep the starter test in `test_order_guard.py`. Add one test for each rule: mixed versions, pending shares and excessive total exposure. Each method must call a function and assert the expected answer.
+Keep the starter test in `test_order_guard.py`. Add one test for each rule: mixed versions, pending shares and excessive total exposure. Start each method name with `test_` so the runner can find it. Each method must call a function and check the expected answer. Use `self.assertFalse` for a blocked deployment or order, and `self.assertEqual` for a remaining-share quantity.
 
 Click **Run my tests**. Your current code should pass all four methods. Compare it with the original code and explain which original mistake each added test catches.
 

@@ -21,7 +21,7 @@ def choose_classes(rows, budget):
     Use review_priority to sort from highest to lowest.
     Keep the original order when two priorities are equal.
     Skip a class that does not fit and keep checking the others.
-    Do not change the supplied rows.
+    Do not change the input rows.
     """
     if type(budget) is not int or budget < 0:
         raise ValueError("Budget must be a non-negative whole number.")

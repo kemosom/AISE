@@ -1,32 +1,47 @@
 # Lab 9: Choose what to test
 
-Apache POI reads and writes Microsoft Office files. Your team can review only part of its code before a release. Write Python that chooses classes using the model's defect scores and a fixed budget.
+You are preparing a software release and have limited time to review its code. Use a model's defect scores to choose which classes to check first, then test your selection functions.
 
-Complete the work in the **Code** tab. Edit the Python directly in the website. Your final submission is the Word report with your code and results attached.
+Work in the **Code** tab and edit the Python on the website. A class is a group of related code. A defect is a mistake that can cause the program to behave incorrectly. This lab uses historical records from Apache POI, a Java library for reading and writing Office files.
 
 ## 1. Train the model
 
-Click **Train model** using the supplied settings. It learns from POI 2.5 and predicts scores for classes in POI 3.0. Read the output table: `name` identifies a class, `loc` is its size in lines, and `p` is its predicted defect score.
+Click **Train model**. For the first run, leave the settings as they are: size, complexity and coupling, 250 training rounds and seed 17. Size describes how much code there is, complexity describes its decisions and paths, and coupling describes connections to other classes. A training round updates the model's numerical weights. The seed controls the split of the older examples so the run can be repeated.
+
+The model learns from measurements and recorded defects in POI 2.5. It then predicts scores for classes in POI 3.0. Read the table that appears. Each row is a class: `name` identifies it, `loc` is its size in lines of code, and `p` is its predicted defect score. A higher score means the model considers a class more likely to contain a defect. The table shows five example rows; your Python receives all the evaluated classes.
 
 ## 2. Complete the selection code
 
-In `review_policy.py`, complete `review_priority` and the loop in `choose_classes`.
+Open the `review_policy.py` editor below the instructions. Complete its two functions.
 
-1. Calculate priority as `p / loc`.
-2. Use the supplied sorting line to review highest priority first. Keep the input order for ties.
-3. Loop through the sorted rows. Add a class name only if its lines fit the remaining budget. Update the used lines.
-4. Skip a class that is too large and keep checking later classes. Return the selected names without changing the input rows.
+`review_priority(row)` receives one class as a dictionary. Read its values with `row["p"]` and `row["loc"]`. Replace the `NotImplementedError` line with a calculation that returns score divided by lines.
 
-For example, A has score 0.9 and 900 lines. B has score 0.6 and 100 lines. With a 100-line budget, return `['B']`.
+`choose_classes(rows, budget)` receives the list of class dictionaries and a maximum number of lines. The sorting line already uses your priority function to put the highest priorities first. Complete the loop after `used = 0`:
 
-Click **Run my selection code**. Read a failed example, edit your code and run again. When the checks pass, your Python runs on the real POI scores. Compare its plan with smallest-first and random selection.
+1. Check whether a class's lines plus `used` stay within `budget`.
+2. If it fits, add its name to `chosen` and increase `used` by its lines.
+3. If it does not fit, continue checking the next class. Keep the original input rows unchanged.
+4. Return `chosen` after the loop finishes. Keep the input order for equal priorities.
+
+For example, A has score 0.9 and 900 lines, while B has score 0.6 and 100 lines. Their priorities are 0.001 and 0.006. With a 100-line budget, return `["B"]`.
+
+Click **Run my selection code**. A failed check shows the expected answer and your function's answer. Correct the code and run again. Once the checks pass, your functions run on the POI predictions and produce a review list.
+
+The review budget is a percentage of total code lines. For 1,000 lines, a 20% budget allows 200 lines. The comparison table uses the same limit for your Python, smallest-first and random selection. Smallest-first chooses short classes first. The random result is the average of 200 shuffled orders.
 
 ## 3. Write tests and try a smaller budget
 
-In `test_review_policy.py`, keep the starter method and add two methods. Test an exact fit and a large class that must be skipped. Use `self.assertEqual` to check the returned names. Click **Run my tests**.
+A test runs your code on an example whose correct answer you already know. In `test_review_policy.py`, keep `test_empty_input`, which checks that an empty input gives an empty list of names. Add two methods inside `ReviewTests`, with names starting with `test_`:
 
-Record your plan at a 20% review budget. Change the budget to 10% and run your selection code again. The trained scores stay the same. Compare classes selected, lines used and historically defective classes covered.
+1. **Exact fit:** a 100-line class must be selected when the budget is exactly 100.
+2. **Skip and continue:** a high-priority class that is too large must be skipped, while a later class that fits must still be selected.
+
+Use `self.assertEqual(actual, expected)` to compare the names returned by your function with the names you expect. Click **Run my tests**. Your code is the version in the editor; original code is the starter version with unfinished functions. Check that your completed code passes all three methods and that the new tests reveal gaps in the original.
+
+Record the selection results at a 20% budget. Change to 10% and click **Run my selection code** again. The trained model stays the same. Record classes selected, lines used and defective classes covered for each method. Defective classes covered counts selected classes with defects recorded in the historical data. Your selection code does not receive those recorded answers.
 
 ## 4. Explain your work
 
-Click **Attach results and code**, then **Open report**. Answer the three questions in 250–400 words in total. Explain your algorithm, a test that catches a mistake and whether your plan improves on the simple alternatives. If you used AI, explain how you checked its suggestion. Export the Word report.
+Click **Attach results and code**, then **Open report**. The attachment includes the current Python files and measured run results. Answer the three report questions in 250–400 words in total: explain your algorithm, a test that catches a mistake and whether your plan improves on the simpler alternatives at the same budget. State how you checked any AI suggestion. Export the Word report.
+
+Use **Reset code** if you want to restore the starter functions. This clears the coding results and keeps the report. **Undo reset** restores the work while you are still on the coding page.
