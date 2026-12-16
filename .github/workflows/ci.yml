@@ -68,3 +68,6 @@ jobs:
 
       - name: Validate single-question code insertion bank
         run: node --import tsx scripts/validate_bell_questions.ts
+
+      - name: Validate training run comparison and timestamps
+        run: node --import tsx scripts/validate_training_results.ts

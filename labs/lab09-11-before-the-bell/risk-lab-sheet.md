@@ -10,6 +10,10 @@ Click **Train model**. For the first run, leave the settings as they are: size, 
 
 The model learns from measurements and recorded defects in POI 2.5. It then predicts scores for classes in POI 3.0. Read the table that appears. Each row is a class: `name` identifies it, `loc` is its size in lines of code, and `p` is its predicted defect score. A higher score means the model considers a class more likely to contain a defect. The table shows five example rows; your Python receives all the evaluated classes.
 
+When you reopen the coding page, it keeps any earlier model saved but hides its score table. Click **Train model** for a new run, or **Use saved training result** to open the earlier result. The result card shows when that training finished and which settings it used.
+
+Running the same data and settings again should produce the same scores. The run number and finish time show that a new calculation happened. To compare training lengths, change **Training rounds** to 30, train, then change it to 250 and train again. The table compares the previous and current scores. Class names and line counts stay the same because the dataset has not changed.
+
 ## 2. Complete the selection code
 
 Open the `review_policy.py` editor below the instructions. Complete its two functions.

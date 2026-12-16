@@ -11,6 +11,7 @@ import initialAudit from '../../labs/lab09-11-before-the-bell/starter/exposure_c
 import theoryNotes from '../../labs/lab09-11-before-the-bell/theory.md?raw';
 import riskNotes from '../../labs/lab09-11-before-the-bell/risk-theory.md?raw';
 import {CodeQuestionInsert} from './CodeQuestionInsert';
+import {compareTrainingRuns,trainingTime} from '../lib/training-results';
 import policySolution from '../../labs/lab09-11-before-the-bell/solutions/review_policy.py?raw';
 import policyTestSolution from '../../labs/lab09-11-before-the-bell/solutions/test_review_policy_complete.py?raw';
 import auditSolution from '../../labs/lab09-11-before-the-bell/solutions/exposure_check.py?raw';
@@ -68,7 +69,11 @@ export function BeforeBellStudio({mode,source,tests,auditSource,onSourceChange,o
   const [saved]=useState<any>(()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch{return {};}});
   const [settings,setSettings]=useState({...defaults,...saved.settings,budget:[10,20,30].includes(saved.settings?.budget)?saved.settings.budget:20});
   const [formulas,setFormulas]=useState<Record<string,string>>(saved.formulas||{});
-  const [model,setModel]=useState<any>(saved.model||null);
+  const [model,setModel]=useState<any>(null);
+  const [savedModel,setSavedModel]=useState<any>(saved.model||null);
+  const [modelOrigin,setModelOrigin]=useState<'trained'|'restored'|null>(null);
+  const [trainingRuns,setTrainingRuns]=useState<number>(saved.trainingRuns||saved.model?.run_number||0);
+  const [training,setTraining]=useState(false);
   const [review,setReview]=useState<any>(saved.review||null);
   const [audit,setAudit]=useState<any>(saved.audit||null);
   const [book,setBook]=useState<any>(saved.book||null);
@@ -85,8 +90,8 @@ export function BeforeBellStudio({mode,source,tests,auditSource,onSourceChange,o
   const worker=useRef<Worker|null>(null);
   const pending=useRef(new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>}>());
   const serial=useRef(0);
-  const snapshot={settings,formulas,model,review,audit,book,debug,extra,runs};
-  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(snapshot));setStorageError(false);}catch{setStorageError(true);}},[settings,formulas,model,review,audit,book,debug,extra,runs,key]);
+  const snapshot={settings,formulas,model:savedModel,trainingRuns,review,audit,book,debug,extra,runs};
+  useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(snapshot));setStorageError(false);}catch{setStorageError(true);}},[settings,formulas,savedModel,trainingRuns,review,audit,book,debug,extra,runs,key]);
   useEffect(()=>{setFormulaDraft(book?.cells[selectedCell]||'');},[selectedCell,book]);
   useEffect(()=>()=>{worker.current?.terminate();for(const p of pending.current.values()){clearTimeout(p.timer);p.reject(new Error('The coding page was closed.'));}pending.current.clear();},[]);
   const currentModel=model?.engine_version===engineVersion&&['features','seed','epochs'].every(k=>model.settings[k]===settings[k]);
@@ -117,7 +122,11 @@ export function BeforeBellStudio({mode,source,tests,auditSource,onSourceChange,o
   });
   const run=async(action:string)=>{
     if(busy)return;
+    if(action==='train'&&(!Number.isInteger(settings.epochs)||settings.epochs<10||settings.epochs>1000||!Number.isSafeInteger(settings.seed))){setError('Use a whole number from 10 to 1000 for training rounds, and a whole number for the seed.');return;}
+    const started=performance.now();
+    const previousModel=savedModel;
     setBusy(true);setError('');setStatus(action==='train'?'Training the model…':'Running your Python…');
+    if(action==='train'){setTraining(true);setModel(null);setModelOrigin(null);}
     const request:any=action==='train'?{action,...settings,train_csv:trainCSV,test_csv:testCSV}:
       action==='review'?{action,source,...(currentModel?{rows:model.rows,budget}: {})}:
       action==='audit'?{action,source:auditSource,formulas}:
@@ -126,29 +135,41 @@ export function BeforeBellStudio({mode,source,tests,auditSource,onSourceChange,o
     try{
       const r=await call(request);
       const record={...r,run_id:'LAB-'+Date.now(),input_source:request.source,input_tests:request.tests,input_formulas:action==='audit'?JSON.stringify(formulas):undefined,input_model_id:action==='review'?model?.run_id:undefined,input_budget:action==='review'?budget:undefined};
-      if(action==='train')setModel(record);
+      if(action==='train'){
+        Object.assign(record,{run_number:trainingRuns+1,duration_ms:performance.now()-started,comparison:compareTrainingRuns(previousModel,record)});
+        setTrainingRuns(trainingRuns+1);setModel(record);setSavedModel(record);setModelOrigin('trained');
+      }
       if(action==='review')setReview(record);
       if(action==='audit'){setAudit(record);setBook(r.workbook);}
       if(action==='debug')setDebug(record);
       if(action==='student_tests')setExtra(record);
       const compact={action:r.action,engine_version:r.engine_version,run_id:record.run_id,completed_at:r.completed_at,source_sha256:r.source_sha256,formula_sha256:r.formula_sha256,passed:r.passed,total:r.total,budget:r.budget,comparisons:r.comparisons?.map(({selected,...c}:any)=>c),audit:r.audit,reported_total:r.workbook?.values.F11,guard_passed:r.generated_passed,guard_total:r.generated_total,tests_sha256:r.tests_sha256};
       setRuns(previous=>[...previous,compact].slice(-15));
-      setStatus(action==='train'?'Training finished. Read the class scores in the table below.':'Run finished.');
+      setStatus(action==='train'?`Training run ${record.run_number} finished. ${record.comparison?.changed===0?'The scores match the previous run.':'Read the scores below.'}`:'Run finished.');
     }catch(e){setError(e instanceof Error?e.message:String(e));setStatus('');}
-    finally{setBusy(false);}
+    finally{setBusy(false);if(action==='train')setTraining(false);}
   };
   const editSource=(v:string)=>{onSourceChange(v);onInvalidate();setStatus('');};
   const reset=()=>{
-    setBackup({source,tests,auditSource,...snapshot});onReplaceFiles(initialSource,initialTests,risk?undefined:initialAudit);
-    setSettings(defaults);setFormulas({});setModel(null);setReview(null);setAudit(null);setBook(null);setDebug(null);setExtra(null);setRuns([]);setError('');setStatus('Starter code restored. Your report is kept.');onInvalidate();
+    setBackup({source,tests,auditSource,...snapshot,activeModel:model,modelOrigin});onReplaceFiles(initialSource,initialTests,risk?undefined:initialAudit);
+    setSettings(defaults);setFormulas({});setModel(null);setSavedModel(null);setModelOrigin(null);setTrainingRuns(0);setReview(null);setAudit(null);setBook(null);setDebug(null);setExtra(null);setRuns([]);setError('');setStatus('Starter code restored. Your report is kept.');onInvalidate();
   };
   const undo=()=>{
-    if(!backup)return;onReplaceFiles(backup.source,backup.tests,backup.auditSource);setSettings(backup.settings);setFormulas(backup.formulas);setModel(backup.model);setReview(backup.review);setAudit(backup.audit);setBook(backup.book);setDebug(backup.debug);setExtra(backup.extra);setRuns(backup.runs);setBackup(null);onInvalidate();setStatus('Previous code restored.');
+    if(!backup)return;onReplaceFiles(backup.source,backup.tests,backup.auditSource);setSettings(backup.settings);setFormulas(backup.formulas);setModel(backup.activeModel);setSavedModel(backup.model);setTrainingRuns(backup.trainingRuns||0);setModelOrigin(backup.modelOrigin);setReview(backup.review);setAudit(backup.audit);setBook(backup.book);setDebug(backup.debug);setExtra(backup.extra);setRuns(backup.runs);setBackup(null);onInvalidate();setStatus('Previous code restored.');
+  };
+  const restoreTraining=()=>{
+    if(!savedModel||busy)return;
+    setSettings((previous:typeof defaults)=>({...previous,features:savedModel.settings.features,epochs:savedModel.settings.epochs,seed:savedModel.settings.seed}));
+    setModel(savedModel);setModelOrigin('restored');setStatus('Earlier training result restored. This did not run training again.');
+  };
+  const clearTraining=()=>{
+    setModel(null);setSavedModel(null);setModelOrigin(null);setReview(null);setTrainingRuns(0);onInvalidate();
+    setError('');setStatus('Training results cleared. Your Python code and report are kept.');
   };
   const attach=()=>{
     const lines=[risk?'Lab 9: Apache POI':'Labs 10 + 11: Before the Bell'];
     if(risk){
-      if(currentModel)lines.push(`Model ${model.run_id}: ${model.train_count} training rows, ${model.validation_count} validation rows, ${model.test_count} later-release rows. Accuracy ${pct(model.metrics.accuracy)}; recall ${pct(model.metrics.recall)}. Data ${model.data_sha256}.`);
+      if(currentModel)lines.push(`Model ${model.run_id}, finished ${model.completed_at}, ${model.settings.epochs} rounds, seed ${model.settings.seed}: ${model.train_count} training rows, ${model.validation_count} validation rows, ${model.test_count} later-release rows. Accuracy ${pct(model.metrics.accuracy)}; recall ${pct(model.metrics.recall)}. Data ${model.data_sha256}.`);
       if(currentReview){lines.push(`My code ${review.run_id}: ${review.passed}/${review.total} checks. Source ${review.source_sha256}. Budget ${review.input_budget} lines.`);for(const c of review.comparisons||[])lines.push(`${c.strategy}: ${c.classes.toFixed(0)} classes, ${c.used.toFixed(0)} lines, ${c.found.toFixed(2)} historically defective classes covered.`);}
       lines.push('Historical defect labels are used to evaluate the selection only. The experiment does not execute Apache POI tests.');
     }else{
@@ -176,8 +197,17 @@ export function BeforeBellStudio({mode,source,tests,auditSource,onSourceChange,o
         <p>The code is organised into classes. A class groups related data and functions, for example code that handles cells in a workbook. A defect is a mistake that can make the program behave incorrectly, such as reading a cell value wrongly.</p>
         <p>Imagine that you are preparing a new release and have limited time to check its code. You need to choose which classes to review first. In this lab, you will train a model to estimate which classes may contain a defect, then write Python that uses those estimates to make a review list.</p>
         <p>Click <b>Train model</b> below. The model learns from measurements of POI 2.5 classes and their recorded defects. It then gives a score to classes from POI 3.0. A higher score means the model considers a class more likely to contain a defect. You will use those scores in the next task.</p></TaskTitle>
-        <section className="bell-card"><p>For your first run, leave the settings as they are and click Train model. Wait for the results table before continuing.</p><button className="bell-btn" disabled={busy} onClick={()=>run('train')}><Play size={16}/>Train model</button><details className="bell-model-settings"><summary>Model settings</summary><p>Measurements describe the code. Size is the number of lines, complexity describes the decisions and paths through the code, and coupling describes connections to other classes. Training rounds control how many times the model updates what it has learned. The random seed controls the split of the older data, so using the same settings gives a repeatable run. Start with 250 rounds and seed 17.</p><div className="bell-controls"><label>Measurements<select value={settings.features} onChange={e=>setSettings({...settings,features:e.target.value})}><option value="all">Size, complexity and coupling</option><option value="size">Size only</option></select></label><label>Training rounds<input type="number" min="10" max="1000" value={settings.epochs} onChange={e=>setSettings({...settings,epochs:Number(e.target.value)})}/></label><label>Random seed<input type="number" value={settings.seed} onChange={e=>setSettings({...settings,seed:Number(e.target.value)})}/></label></div></details></section>
-        {model&&<section className="bell-card">{!currentModel&&<p className="bell-alert">Train again to use the changed settings.</p>}<h3>Read the model's scores</h3><p>The table shows the first five of {model.test_count} classes. Your Python will receive all {model.test_count} rows. Each row contains a class name, its size and the score predicted by the model.</p><p><code>name</code> identifies the class. <code>loc</code> means lines of code, so a value of 200 means the class contains 200 lines. <code>p</code> is the defect score, between 0 and 1. A score of 0.8 ranks above 0.2, but the model can still make a mistake.</p><div className="bell-table-scroll"><table><thead><tr><th>Class name (name)</th><th>Lines of code (loc)</th><th>Defect score (p)</th></tr></thead><tbody>{model.rows.slice(0,5).map((r:any)=><tr key={r.name}><td className="bell-code-text">{r.name}</td><td>{r.loc}</td><td>{r.p.toFixed(4)}</td></tr>)}</tbody></table></div><details><summary>See how the model learned</summary><LearningCurve history={model.history}/><p>The horizontal axis shows training rounds. The vertical axis shows loss, which measures how far the predictions are from the recorded answers. Lower loss means smaller prediction errors. The training line uses examples that update the model. The validation line uses older-release examples kept aside to check its learning. A falling training line does not guarantee that the model will work equally well on a later version. On the later-release classes, accuracy is {pct(model.metrics.accuracy)}, the share classified correctly. Defect recall is {pct(model.metrics.recall)}, the share of actually defective classes that the model marked as defective using a score of at least 0.5.</p></details></section>}
+        <section className="bell-card" aria-label="Training controls">
+          <p>Click Train model to run the calculation. Repeating the same data, settings and seed should give the same scores. To compare shorter and longer training, try 30 rounds and then 250.</p>
+          <div className="bell-actions bell-training-controls"><label>Training rounds<input aria-label="Training rounds" type="number" min="10" max="1000" disabled={busy} value={settings.epochs} onChange={e=>setSettings({...settings,epochs:Number(e.target.value)})}/></label><button className="bell-btn" disabled={busy} aria-busy={training} onClick={()=>run('train')}><Play size={16}/>{training?'Training…':'Train model'}</button>{(model||savedModel)&&<button className="bell-btn bell-btn-outline" disabled={busy} onClick={clearTraining}>Clear training results</button>}</div>
+          {training&&<p className="bell-note" role="status">Training run {trainingRuns+1} is running. Python is calculating a new model and its class scores.</p>}
+          {!model&&!savedModel&&!training&&<p className="bell-small">No training result is open. Scores will appear after training finishes.</p>}
+          {!model&&savedModel&&!training&&<div className="bell-saved-training"><p>A result from an earlier visit is saved in this browser. It finished at {trainingTime(savedModel.completed_at)}. The scores are hidden until you train again or choose to use that result.</p><button className="bell-btn bell-btn-outline" disabled={busy||savedModel.engine_version!==engineVersion} onClick={restoreTraining}>Use saved training result</button></div>}
+          <details className="bell-model-settings"><summary>More model settings</summary><p>Measurements describe the code. Size is the number of lines, complexity describes the decisions and paths through the code, and coupling describes connections to other classes. Training rounds control how many times the model updates what it has learned. The seed controls the split of the older data. Keep seed 17 when comparing training rounds so that the split stays the same.</p><div className="bell-controls"><label>Measurements<select aria-label="Measurements" disabled={busy} value={settings.features} onChange={e=>setSettings({...settings,features:e.target.value})}><option value="all">Size, complexity and coupling</option><option value="size">Size only</option></select></label><label>Random seed<input aria-label="Random seed" type="number" disabled={busy} value={settings.seed} onChange={e=>setSettings({...settings,seed:Number(e.target.value)})}/></label></div></details>
+        </section>
+        {model&&<section className="bell-card" aria-label="Training result" data-testid="training-result">{!currentModel&&<p className="bell-alert">Train again to use the changed settings.</p>}<h3>Read the model's scores</h3><p className="bell-training-record" data-testid="training-record"><b>{modelOrigin==='restored'?'Saved training result':`Training run ${model.run_number}`}</b> · Finished {trainingTime(model.completed_at)}{model.duration_ms!==undefined?` · Completed in ${(model.duration_ms/1000).toFixed(2)} seconds`:''}<br/>{model.settings.epochs} rounds · Seed {model.settings.seed} · {model.settings.features==='size'?'Size only':'Size, complexity and coupling'}</p>
+          {modelOrigin==='restored'&&<p className="bell-note">These scores were restored from an earlier run. Click Train model to calculate them again.</p>}
+          {modelOrigin==='trained'&&model.comparison&&<p className="bell-note" data-testid="training-comparison">{model.comparison.changed===0?(model.comparison.same_inputs?'Training ran again with the same data and training settings. All compared scores match the previous run.':'Training ran again. The compared scores still match the earlier run.'):`Compared with the previous run, scores changed for ${model.comparison.changed} of ${model.comparison.compared} classes.`} Class names and line counts describe the dataset, so training does not change them.</p>}<p>The table shows the first five of {model.test_count} classes. Your Python will receive all {model.test_count} rows. Each row contains a class name, its size and the score predicted by the model.</p><p><code>name</code> identifies the class. <code>loc</code> means lines of code, so a value of 200 means the class contains 200 lines. <code>p</code> is the defect score, between 0 and 1. A score of 0.8 ranks above 0.2, but the model can still make a mistake.</p><div className="bell-table-scroll"><table><thead><tr><th>Class name (name)</th><th>Lines of code (loc)</th>{model.comparison&&<th>Previous score</th>}<th>Current score (p)</th></tr></thead><tbody>{model.rows.slice(0,5).map((r:any)=><tr key={r.name}><td className="bell-code-text">{r.name}</td><td>{r.loc}</td>{model.comparison&&<td>{model.comparison.examples.find((example:any)=>example.name===r.name)?.previous?.toFixed(4)??'—'}</td>}<td>{r.p.toFixed(4)}</td></tr>)}</tbody></table></div><details><summary>See how the model learned</summary><LearningCurve history={model.history}/><p>The horizontal axis shows training rounds. The vertical axis shows loss, which measures how far the predictions are from the recorded answers. Lower loss means smaller prediction errors. The training line uses examples that update the model. The validation line uses older-release examples kept aside to check its learning. A falling training line does not guarantee that the model will work equally well on a later version. On the later-release classes, accuracy is {pct(model.metrics.accuracy)}, the share classified correctly. Defect recall is {pct(model.metrics.recall)}, the share of actually defective classes that the model marked as defective using a score of at least 0.5.</p></details></section>}
         <TaskTitle number={2} title="Complete the selection code"><p>Write your code in the <code>review_policy.py</code> editor below. There are two functions to complete. A function takes inputs, performs a task and returns an answer.</p>
         <p><code>review_priority(row)</code> receives one class as a Python dictionary. A dictionary stores values under names called keys. Read the score with <code>row["p"]</code> and the size with <code>row["loc"]</code>. Replace the line containing <code>NotImplementedError</code> with a calculation that returns the score divided by the number of lines.</p>
         <p>For example, class A has score 0.9 and 900 lines, while B has score 0.6 and 100 lines. Their priorities are 0.001 and 0.006. B comes first because it offers a higher score for each line the team reviews. Use this priority to order the classes.</p>

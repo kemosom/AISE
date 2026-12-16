@@ -93,3 +93,19 @@ for module, source_file, test_file, minimum in [
     assert checked['candidate']['passed'] == checked['candidate']['total'] == minimum
     assert checked['baseline']['passed'] < checked['baseline']['total']
 print('All complete files used by Insert code pass the actual Python checks.');
+
+# Training really runs again. Fixed inputs reproduce scores; changed rounds change them.
+repeat_model = engine.train({'train_csv': (LAB / 'data/poi-2.5.csv').read_text(),
+                            'test_csv': (LAB / 'data/poi-3.0.csv').read_text(),
+                            'epochs': 250, 'seed': 17})
+short_model = engine.train({'train_csv': (LAB / 'data/poi-2.5.csv').read_text(),
+                           'test_csv': (LAB / 'data/poi-3.0.csv').read_text(),
+                           'epochs': 30, 'seed': 17})
+assert repeat_model['weights'] == model['weights']
+assert repeat_model['rows'] == model['rows']
+assert repeat_model['history'] == model['history']
+assert short_model['history'][-1]['epoch'] == 30
+assert short_model['weights'] != model['weights']
+assert any(a['p'] != b['p'] for a, b in zip(short_model['rows'], model['rows']))
+assert [(r['name'], r['loc']) for r in short_model['rows']] == [(r['name'], r['loc']) for r in model['rows']]
+print('Real training: identical inputs reproduce scores; 30 and 250 rounds produce different scores.');
