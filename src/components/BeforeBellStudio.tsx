@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {LearningCurve,SelectionBars,BudgetCurve} from './LabExperimentCharts';
+import {TrainingRunHistory} from './TrainingRunHistory';
 import {GitBranch,Play,RotateCcw,Terminal} from 'lucide-react';
 import engine from '../../labs/lab09-11-before-the-bell/engine.py?raw';
 import trainCSV from '../../labs/lab09-11-before-the-bell/data/poi-2.5.csv?raw';
@@ -221,7 +222,7 @@ export function BeforeBellStudio({visible=true,requestedTask,trainingTarget,sele
     {modelOrigin==='trained'&&model.comparison&&<p className="bell-note" data-testid="training-comparison">{model.comparison.changed===0?'The compared scores match the earlier run. Identical data and training settings should reproduce the scores.':`Scores changed for ${model.comparison.changed} of ${model.comparison.compared} classes compared with the previous run.`}</p>}
     <h3>Read the model's scores</h3><p>These are the first five of {model.test_count} classes. Your Python receives all {model.test_count} rows. The name identifies a class, loc is its number of lines, and p is its predicted defect score between 0 and 1.</p>
     <div className="bell-table-scroll"><table data-testid="model-score-table"><thead><tr><th>Class name (name)</th><th>Lines (loc)</th>{model.comparison&&<th>Previous score</th>}<th>Current score (p)</th></tr></thead><tbody>{model.rows.slice(0,5).map((r:any)=><tr key={r.name}><td className="bell-code-text">{r.name}</td><td>{r.loc}</td>{model.comparison&&<td>{model.comparison.examples.find((e:any)=>e.name===r.name)?.previous?.toFixed(4)??'n/a'}</td>}<td>{r.p.toFixed(4)}</td></tr>)}</tbody></table></div>
-    <details><summary>Compare recent training runs</summary><div className="bell-table-scroll"><table><thead><tr><th>Run</th><th>Rounds</th><th>Training share</th><th>Measurements</th><th>Validation error</th><th>Later accuracy</th></tr></thead><tbody>{runs.filter(r=>r.action==='train'&&r.metrics&&r.settings).slice(-5).map(r=><tr key={r.run_id}><td>{r.run_number}</td><td>{r.settings.epochs}</td><td>{r.settings.train_percent??80}%</td><td>{r.settings.features==='size'?'Size only':'All'}</td><td>{r.validation_loss.toFixed(3)}</td><td>{pct(r.metrics.accuracy)}</td></tr>)}</tbody></table></div></details>
+    <TrainingRunHistory runs={runs}/>
   </section>}
 </>);
   const selectionPanel=(<>

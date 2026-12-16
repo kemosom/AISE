@@ -1,4 +1,23 @@
 type ModelRun={engine_version:number;data_sha256:string;run_id?:string;settings:{features:string;epochs:number;seed:number;budget?:number;train_percent?:number};rows:{name:string;loc:number;p:number}[];history?:{epoch:number;train:number;validation:number}[]};
+const recordedNumber=(value:unknown):number|null=>typeof value==='number'&&Number.isFinite(value)?value:null;
+export function formatTrainingHistory(value:unknown){
+  const number=recordedNumber(value);
+  return number===null?'Not recorded':number.toFixed(3);
+}
+export function recentTrainingRuns(runs:unknown){
+  if(!Array.isArray(runs))return [];
+  return runs.filter(r=>r&&r.action==='train').slice(-5).map((r,index)=>{
+    const last=Array.isArray(r.history)?r.history.at(-1):null;
+    return {
+      id:typeof r.run_id==='string'?r.run_id:'saved-training-'+index,
+      runNumber:recordedNumber(r.run_number),rounds:recordedNumber(r.settings?.epochs),
+      trainPercent:recordedNumber(r.settings?.train_percent),
+      measurements:r.settings?.features==='size'?'Size only':r.settings?.features==='all'?'All':'Not recorded',
+      validationLoss:recordedNumber(r.validation_loss)??recordedNumber(last?.validation),
+      accuracy:recordedNumber(r.metrics?.accuracy),
+    };
+  });
+}
 export function compareTrainingRuns(previous:ModelRun|null|undefined,current:ModelRun){
   if(!previous||!Array.isArray(previous.rows))return null;
   const oldRows=new Map(previous.rows.map(row=>[row.name,row]));
