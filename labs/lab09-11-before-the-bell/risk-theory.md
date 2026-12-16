@@ -18,6 +18,8 @@ Clicking Train model runs this calculation in Python on the website. The model l
 
 Some older-release examples are kept aside during training. They are called validation data. The learning graph compares error on training examples with error on those held-aside examples. The vertical axis shows loss, a measure of prediction error. The horizontal axis shows training rounds. A falling training line means the model is fitting its training examples better; the validation line helps check whether that improvement carries over to other examples.
 
+The training share controls how much of the older release is used to learn. The rest is kept for validation. Selecting 60% instead of 80% gives the model fewer learning examples and more validation examples. Because the validation examples change, read the counts as well as the error values. The later-release evaluation set stays fixed. Selecting size only removes the complexity and connection measurements from the model.
+
 The website uses training examples to calculate input scaling, which puts measurements on comparable numerical scales. It excludes classes with no recorded lines and later-release classes whose name and measurements exactly match an older example. These choices keep the later-release comparison focused on usable, changed examples.
 
 ## What your Python receives
@@ -40,7 +42,7 @@ This is a greedy rule: it makes one choice at a time using the current ordering.
 
 A code test calls your function with a small example whose correct answer is known. An exact-fit test checks that a class can fill the budget completely. A skip-and-continue test checks that one oversized class does not stop later classes from being selected. Passing these checks means the code matched the examples; it does not establish that the model is accurate or the plan is best.
 
-The comparison table asks a separate question: how useful was the plan on the historical data? Smallest-first reviews short classes before long ones. Random ordering shuffles the classes, and the website averages 200 such runs. All methods use the same line budget.
+The comparison table asks a separate question: how useful was the plan on the historical data? Smallest-first reviews short classes before long ones. Random ordering shuffles the classes, and the website averages 200 such runs. All methods use the same line budget. The bar graph compares methods at one chosen budget. The budget graph repeats the selection at 10%, 20% and 30% using the same model and current Python code. Its points are calculated separately at each limit.
 
 Classes selected is the number of components in a plan. Lines used is their total size. Defective classes covered counts selected classes with a recorded defect. A class with several defects still counts once. These records describe past defects; the browser exercise chooses review targets rather than executing Java tests on Apache POI.
 

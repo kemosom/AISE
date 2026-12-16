@@ -22,12 +22,12 @@ export const riskTestingManifest:LabManifest={
   ],starterFiles:[{name:'review_policy.py',language:'python',content:policy},{name:'test_review_policy.py',language:'python',content:policyTests}],
   reportTemplate:{title:'Lab 9: Apache POI Release Review',sections:[
     {id:'model',title:'1. How does your code choose classes?',required:true,placeholder:'Explain your priority calculation and selection loop. Use a small example to show how your code skips a class that does not fit.'},
-    {id:'strategy',title:'2. Was your plan useful?',required:true,placeholder:'Compare your Python with smallest-first and random selection at the same budget. Give the measured counts for 20% and 10%. Explain one limit of using past defect labels.'},
+    {id:'strategy',title:'2. Was your plan useful?',required:true,placeholder:'Compare your Python with smallest-first and random selection at the same budget. Give the measured counts at two budgets from the graph. Explain one limit of using past defect labels.'},
     {id:'impact',title:'3. How did you test your code?',required:true,placeholder:'Explain your two added tests and a mistake they would catch. If you used AI, describe one suggestion and how you checked it.'},
     {id:'results',title:'Results and code',required:true,placeholder:'Use Attach results and code on the Code tab.'}
   ]},
   tasks:[
-    {id:'risk-model',title:'Train the model',description:'Read its class scores.',category:'analysis',action:'code'},
+    {id:'risk-model',title:'Train the model',description:'Change one setting and compare the measured learning curves.',category:'analysis',action:'code'},
     {id:'risk-code',title:'Complete the selection functions',description:'Write priority and budget-selection logic.',category:'code',action:'code'},
     {id:'risk-test',title:'Write tests and compare budgets',description:'Check exact-fit and oversized classes.',category:'test',action:'code'},
     {id:'risk-report',title:'Explain your work',description:'Attach results and Python code.',category:'report',action:'report'}

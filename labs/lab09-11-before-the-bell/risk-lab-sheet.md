@@ -2,17 +2,19 @@
 
 You are preparing a software release and have limited time to review its code. Use a model's defect scores to choose which classes to check first, then test your selection functions.
 
-Work in the **Code** tab and edit the Python on the website. A class is a group of related code. A defect is a mistake that can cause the program to behave incorrectly. This lab uses historical records from Apache POI, a Java library for reading and writing Office files.
+Use **Steps** to train and compare experiments. Open **Code** when a task asks you to edit Python. Your training result stays active when you move between these tabs. A class is a group of related code. A defect is a mistake that can cause the program to behave incorrectly. This lab uses historical records from Apache POI, a Java library for reading and writing Office files.
 
 ## 1. Train the model
 
-Click **Train model**. For the first run, leave the settings as they are: size, complexity and coupling, 250 training rounds and seed 17. Size describes how much code there is, complexity describes its decisions and paths, and coupling describes connections to other classes. A training round updates the model's numerical weights. The seed controls the split of the older examples so the run can be repeated.
+Click **Train model**. For the first run, leave the settings as they are: all code measurements, 250 training rounds, an 80% training share and seed 17. Size describes how much code there is, complexity describes its decisions and paths, and coupling describes connections to other classes. A training round updates the model's numerical weights. The seed controls the split of the older examples so the run can be repeated.
 
 The model learns from measurements and recorded defects in POI 2.5. It then predicts scores for classes in POI 3.0. Read the table that appears. Each row is a class: `name` identifies it, `loc` is its size in lines of code, and `p` is its predicted defect score. A higher score means the model considers a class more likely to contain a defect. The table shows five example rows; your Python receives all the evaluated classes.
 
-When you reopen the coding page, it keeps any earlier model saved but hides its score table. Click **Train model** for a new run, or **Use saved training result** to open the earlier result. The result card shows when that training finished and which settings it used.
+After a page refresh, the website keeps any earlier model saved but hides its graphs and score table. Click **Train model** for a new run, or **Use saved training result** to open the earlier result. The result card shows when that training finished and which settings it used.
 
-Running the same data and settings again should produce the same scores. The run number and finish time show that a new calculation happened. To compare training lengths, change **Training rounds** to 30, train, then change it to 250 and train again. The table compares the previous and current scores. Class names and line counts stay the same because the dataset has not changed.
+Running the same data and settings again should produce the same scores. The run number and finish time show that a new calculation happened. To compare training lengths, change **Training rounds** to 30, train, then change it to 250 and train again. The table compares the previous and current scores. Class names and line counts stay the same because the dataset has not changed. The learning graph draws the new training and validation errors, with the previous validation curve in purple. Compare the final error values as well as the scores.
+
+Try one more change: select **Size only**, or change the **Training data share** from 80% to 60%, then train again. A 60% share leaves more older-release examples for validation and fewer for learning. The later-release evaluation classes stay the same. Change one setting at a time so you can explain its effect.
 
 ## 2. Complete the selection code
 
@@ -42,7 +44,9 @@ A test runs your code on an example whose correct answer you already know. In `t
 
 Use `self.assertEqual(actual, expected)` to compare the names returned by your function with the names you expect. Click **Run my tests**. Your code is the version in the editor; original code is the starter version with unfinished functions. Check that your completed code passes all three methods and that the new tests reveal gaps in the original.
 
-Record the selection results at a 20% budget. Change to 10% and click **Run my selection code** again. The trained model stays the same. Record classes selected, lines used and defective classes covered for each method. Defective classes covered counts selected classes with defects recorded in the historical data. Your selection code does not receive those recorded answers.
+Use the bar graph to compare your plan with smallest-first and random selection. Record the selection results at a 20% budget. Change to 10% and click **Run my selection code** again. The trained model stays the same. Record classes selected, lines used and defective classes covered for each method. Defective classes covered counts selected classes with defects recorded in the historical data. Your selection code does not receive those recorded answers.
+
+Click **Compare 10%, 20% and 30%**. This runs your current Python separately at each budget and draws the three methods on one graph. The horizontal axis is the available line budget. The vertical axis counts historically defective classes covered. Check whether extra review capacity helps every method equally.
 
 ## 4. Explain your work
 

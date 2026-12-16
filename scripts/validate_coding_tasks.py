@@ -109,3 +109,41 @@ assert short_model['weights'] != model['weights']
 assert any(a['p'] != b['p'] for a, b in zip(short_model['rows'], model['rows']))
 assert [(r['name'], r['loc']) for r in short_model['rows']] == [(r['name'], r['loc']) for r in model['rows']]
 print('Real training: identical inputs reproduce scores; 30 and 250 rounds produce different scores.');
+
+# The new controls must change the fitting data or features, not just their labels.
+request = {'train_csv': (LAB / 'data/poi-2.5.csv').read_text(),
+           'test_csv': (LAB / 'data/poi-3.0.csv').read_text()}
+smaller_training = engine.train({**request, 'train_percent': 60})
+size_model = engine.train({**request, 'features': 'size'})
+assert model['train_count'] == 308 and model['validation_count'] == 76
+assert smaller_training['train_count'] < model['train_count']
+assert smaller_training['validation_count'] > model['validation_count']
+assert smaller_training['train_count'] + smaller_training['validation_count'] == 384
+assert smaller_training['settings']['train_percent'] == 60
+assert size_model['features'] == ['loc'] and len(size_model['weights']) == 2
+for alternate in (smaller_training, size_model):
+    assert [(r['name'], r['loc']) for r in alternate['rows']] == [(r['name'], r['loc']) for r in model['rows']]
+    assert alternate['weights'] != model['weights']
+    assert any(a['p'] != b['p'] for a, b in zip(alternate['rows'], model['rows']))
+try:
+    engine.train({**request, 'train_percent': 100})
+except ValueError:
+    pass
+else:
+    raise AssertionError('A training split without validation was accepted')
+
+# Every plotted budget point must equal a separate execution of the student code.
+spy = policy.replace('    ordered =', "    assert all(set(r) == {'name','loc','p'} for r in rows)\n    ordered =")
+study = engine.dispatch({'action': 'review_sweep', 'source': spy, 'rows': model['rows']})
+assert study['passed'] == study['total'] == 21
+assert [p['percent'] for p in study['points']] == [10, 20, 30]
+assert study['source_sha256'] == engine.stamp(spy)
+assert study['total_defective'] == model['test_positive']
+for point in study['points']:
+    single = engine.dispatch({'action': 'review', 'source': spy, 'rows': model['rows'], 'budget': point['budget']})
+    assert point['comparisons'] == single['comparisons']
+    assert all(0 <= method['used'] <= point['budget'] for method in point['comparisons'])
+assert model['rows'] == original
+bad_study = engine.dispatch({'action': 'review_sweep', 'source': (LAB / 'starter/review_policy.py').read_text(), 'rows': model['rows']})
+assert bad_study['passed'] < bad_study['total'] and bad_study['points'] == []
+print('Experiment controls and all budget-graph points match actual Python runs; labels stay out of student inputs.')

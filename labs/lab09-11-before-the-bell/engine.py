@@ -15,7 +15,7 @@ import unittest
 from collections import Counter
 from datetime import datetime, timezone
 
-VERSION = 4
+VERSION = 5
 FEATURES = ['loc', 'wmc', 'cbo', 'rfc', 'lcom', 'ce', 'npm', 'max_cc']
 
 
@@ -47,6 +47,9 @@ def train(request):
     seed = int(request.get('seed', 17))
     epochs = int(request.get('epochs', 250))
     fraction = float(request.get('budget', 20))/100
+    train_percent = request.get('train_percent', 80)
+    if type(train_percent) is not int or not 50 <= train_percent <= 90:
+        raise ValueError('Choose a training data share from 50% to 90%.')
     if not 10 <= epochs <= 1000 or not .01 <= fraction <= 1:
         raise ValueError('Use 10–1000 epochs and a budget from 1–100%.')
     raw_train = list(csv.DictReader(io.StringIO(request['train_csv'])))
@@ -64,7 +67,7 @@ def train(request):
     val_ids = set()
     for group in groups:
         rng.shuffle(group)
-        val_ids.update(group[:max(1, len(group)//5)])
+        val_ids.update(group[:max(1, len(group)*(100-train_percent)//100)])
     fitting = [r for i, r in enumerate(old) if i not in val_ids]
     validation = [r for i, r in enumerate(old) if i in val_ids]
     transform = lambda rows: [[math.log1p(float(r[f])) for f in features] for r in rows]
@@ -121,7 +124,7 @@ def train(request):
                 train_positive=sum(y), test_positive=total_defective, metrics=metrics(yt,p),
                 baseline=metrics(yt,[float(majority)]*len(yt)), comparisons=comparisons,
                 budget=budget, rows=rows, data_sha256=stamp([request['train_csv'].replace('\r\n','\n'),request['test_csv'].replace('\r\n','\n')]),
-                settings=dict(seed=seed, epochs=epochs, budget=fraction*100, features=request.get('features','all')))
+                settings=dict(seed=seed, epochs=epochs, budget=fraction*100, features=request.get('features','all'), train_percent=train_percent))
 
 
 def initial_workbook():
@@ -444,6 +447,23 @@ def check_review_policy(request):
     return output
 
 
+def review_budget_study(request):
+    if not request.get('rows'):
+        raise ValueError('Train the model before comparing review budgets.')
+    total_lines=sum(row['loc'] for row in request['rows'])
+    points=[]
+    first=None
+    for percent in (10,20,30):
+        result=check_review_policy(dict(source=request['source'],rows=request['rows'],budget=math.floor(total_lines*percent/100)))
+        if first is None: first=result
+        if result['passed'] != result['total']:
+            return dict(checks=result['checks'],passed=result['passed'],total=result['total'],points=[],source_sha256=result['source_sha256'])
+        points.append(dict(percent=percent,budget=result['budget'],comparisons=result['comparisons']))
+    return dict(checks=first['checks'],passed=first['passed'],total=first['total'],points=points,
+                total_defective=sum(row['defects']>0 for row in request['rows']),source_sha256=stamp(request['source']),
+                prediction_sha256=stamp([{k:row[k] for k in ('name','loc','p')} for row in request['rows']]))
+
+
 def audit_workbook(request):
     source = request['source']
     function = load_student(source, 'exposure_check.py', ['check_exposure'])['check_exposure']
@@ -538,6 +558,7 @@ def dispatch(request):
     action=request.get('action')
     if action=='train': result=train(request)
     elif action=='review': result=check_review_policy(request)
+    elif action=='review_sweep': result=review_budget_study(request)
     elif action=='audit': result=audit_workbook(request)
     elif action=='workbook': result=workbook(request)
     elif action=='debug': result=debug_guard(request)

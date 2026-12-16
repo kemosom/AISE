@@ -1,4 +1,4 @@
-type ModelRun={engine_version:number;data_sha256:string;run_id?:string;settings:{features:string;epochs:number;seed:number;budget?:number};rows:{name:string;loc:number;p:number}[]};
+type ModelRun={engine_version:number;data_sha256:string;run_id?:string;settings:{features:string;epochs:number;seed:number;budget?:number;train_percent?:number};rows:{name:string;loc:number;p:number}[];history?:{epoch:number;train:number;validation:number}[]};
 export function compareTrainingRuns(previous:ModelRun|null|undefined,current:ModelRun){
   if(!previous||!Array.isArray(previous.rows))return null;
   const oldRows=new Map(previous.rows.map(row=>[row.name,row]));
@@ -6,8 +6,8 @@ export function compareTrainingRuns(previous:ModelRun|null|undefined,current:Mod
   if(!matching.length)return null;
   const changed=matching.filter(row=>oldRows.get(row.name)!.p!==row.p).length;
   const sameInputs=previous.engine_version===current.engine_version&&previous.data_sha256===current.data_sha256&&
-    (['features','epochs','seed'] as const).every(key=>previous.settings?.[key]===current.settings?.[key]);
-  return {previous_run_id:previous.run_id,same_inputs:sameInputs,compared:matching.length,changed,
+    (['features','epochs','seed','train_percent'] as const).every(key=>previous.settings?.[key]===current.settings?.[key]);
+  return {previous_run_id:previous.run_id,previous_history:previous.history??null,previous_settings:previous.settings,same_inputs:sameInputs,compared:matching.length,changed,
     examples:current.rows.slice(0,5).map(row=>({name:row.name,previous:oldRows.get(row.name)?.p??null}))};
 }
 export function trainingTime(value:string|undefined){

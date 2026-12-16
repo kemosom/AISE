@@ -25,6 +25,7 @@ import { Lab02SpotifyCasePanel } from './Lab02SpotifyCasePanel';
 import { Lab03TikTokCasePanel } from './Lab03TikTokCasePanel';
 import { Lab78Studio } from './Lab78Studio';
 import { BeforeBellStudio, BeforeBellBriefing } from './BeforeBellStudio';
+import {CodingLabSteps} from './CodingLabSteps';
 import { Lab06Studio } from './Lab06Studio';
 import { Lab04Notebook } from './Lab04Notebook';
 import { Lab04Theory } from './Lab04Theory';
@@ -73,6 +74,9 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
   // Code files
   const [files, setFiles] = useState<EditorFile[]>([]);
   const [activeFileIndex, setActiveFileIndex] = useState(0);
+  const [trainingHost,setTrainingHost]=useState<HTMLDivElement|null>(null);
+  const [selectionHost,setSelectionHost]=useState<HTMLDivElement|null>(null);
+  const [requestedCodingTask,setRequestedCodingTask]=useState<string|null>(null);
   const [codeSaveStatus, setCodeSaveStatus] = useState<'Saved' | 'Saving...' | 'Save failed'>('Saved');
 
   // Execution Output
@@ -786,12 +790,10 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
         {/* VIEW 1: STEP-BY-STEP WORKFLOW */}
         {viewMode === 'steps' && (
           ['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) ? (
-            <LabTheoryArticle
-              manifest={{...manifest,instructionsMarkdown:manifest.labSheetMarkdown || manifest.instructionsMarkdown}}
-              studentName={reportState.studentName || user.name}
-              studentId={reportState.studentId || user.studentId}
-              onBeginLab={() => setViewMode('code')}
-            />
+            <CodingLabSteps manifest={manifest} completedStepIds={completedStepIds} onToggleStep={handleToggleStep}
+              onOpenTask={id=>{setRequestedCodingTask(id);setViewMode('code');}}
+              onOpenReport={()=>setViewMode('report')} onOpenTheory={()=>setViewMode('theory')}
+              onTrainingHost={setTrainingHost} onSelectionHost={setSelectionHost}/>
           ) : <LabStepsPanel
             manifest={manifest}
             completedStepIds={completedStepIds}
@@ -833,10 +835,12 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
           />
         )}
 
-        {viewMode === 'code' && ['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) && (
-          <BeforeBellStudio
+        {['lab09-risk-based-testing','lab10-spreadsheet-debugging'].includes(labId) && (
+          <div style={{display:viewMode==='code'?'block':'none',height:'100%'}}><BeforeBellStudio
             key={labId}
             mode={labId === 'lab09-risk-based-testing' ? 'risk' : 'debugging'}
+            visible={viewMode==='code'} requestedTask={requestedCodingTask}
+            trainingTarget={trainingHost} selectionTarget={selectionHost}
             source={files.find(file => file.name === (labId === 'lab09-risk-based-testing' ? 'review_policy.py' : 'order_guard.py'))?.content ?? manifest.starterFiles[0]?.content ?? ''}
             tests={files.find(file => file.name === (labId === 'lab09-risk-based-testing' ? 'test_review_policy.py' : 'test_order_guard.py'))?.content ?? manifest.starterFiles[1]?.content ?? ''}
             auditSource={files.find(file => file.name === 'exposure_check.py')?.content ?? manifest.starterFiles.find(file => file.name === 'exposure_check.py')?.content ?? ''}
@@ -857,7 +861,7 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
             onVerification={(passed,total) => setTestStats({passed,total})}
             onInvalidate={() => setTestStats(null)}
             isInstructorPreview={isInstructorPreview}
-          />
+          /></div>
         )}
 
         {/* VIEW 2: CODE WORKSPACE */}
