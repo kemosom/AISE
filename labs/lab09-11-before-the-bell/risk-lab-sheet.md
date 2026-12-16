@@ -45,3 +45,7 @@ Record the selection results at a 20% budget. Change to 10% and click **Run my s
 Click **Attach results and code**, then **Open report**. The attachment includes the current Python files and measured run results. Answer the three report questions in 250–400 words in total: explain your algorithm, a test that catches a mistake and whether your plan improves on the simpler alternatives at the same budget. State how you checked any AI suggestion. Export the Word report.
 
 Use **Reset code** if you want to restore the starter functions. This clears the coding results and keeps the report. **Undo reset** restores the work while you are still on the coding page.
+
+## Help with the code
+
+Each Python editor has an **Insert code** button beside its run button. Answer one question about the task correctly to insert the complete code for that file. The question changes when you ask for another one. Read the inserted code and run its checks. **Undo insert** restores the code you had before.

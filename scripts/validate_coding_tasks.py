@@ -74,3 +74,22 @@ except ValueError:
 else:
     raise AssertionError('Missing student tests were accepted')
 print('Coding tasks: correct code, faulty code, label isolation, formula changes and student tests passed.')
+
+# Check the exact full files inserted by the question buttons.
+complete_guard = (LAB / 'solutions/order_guard_complete.py').read_text()
+guard_result = engine.dispatch({'action': 'debug', 'source': complete_guard})
+assert guard_result['passed'] == guard_result['total'] == 19
+assert guard_result['generated_passed'] == guard_result['generated_total'] == 65
+for module, source_file, test_file, minimum in [
+    ('review_policy', 'review_policy.py', 'test_review_policy_complete.py', 3),
+    ('order_guard', 'order_guard_complete.py', 'test_order_guard_complete.py', 4),
+]:
+    checked = engine.dispatch({
+        'action': 'student_tests', 'module_name': module, 'minimum_tests': minimum,
+        'source': (LAB / 'solutions' / source_file).read_text(),
+        'tests': (LAB / 'solutions' / test_file).read_text(),
+        'baseline_source': (LAB / 'starter' / (module + '.py')).read_text(),
+    })
+    assert checked['candidate']['passed'] == checked['candidate']['total'] == minimum
+    assert checked['baseline']['passed'] < checked['baseline']['total']
+print('All complete files used by Insert code pass the actual Python checks.');

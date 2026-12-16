@@ -42,3 +42,7 @@ Click **Run my tests**. Your current code should pass all four methods. Compare 
 ## 5. Explain your work
 
 Click **Attach results and code**, then **Open report**. Answer the four questions in 250–400 words in total. Explain the formula errors, your repairs and your tests. Decide whether more orders should be allowed at the corrected exposure. Export the Word report.
+
+## Help with the code
+
+Each Python editor has an **Insert code** button beside its run button. Answer one question about the task correctly to insert the complete code for that file. The question changes when you ask for another one. Read the inserted code and run its checks. **Undo insert** restores the code you had before.

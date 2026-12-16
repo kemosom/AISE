@@ -65,3 +65,6 @@ jobs:
 
       - name: Validate student coding tasks and real-data selections
         run: python scripts/validate_coding_tasks.py
+
+      - name: Validate single-question code insertion bank
+        run: node --import tsx scripts/validate_bell_questions.ts
