@@ -8,6 +8,7 @@ import tests from './starter/test_order_guard.py?raw';
 import policy from './starter/review_policy.py?raw';
 import policyTests from './starter/test_review_policy.py?raw';
 import audit from './starter/exposure_check.py?raw';
+import releaseReview from './starter/release_review.py?raw';
 
 export const riskTestingManifest:LabManifest={
   id:'lab09-risk-based-testing',labNumber:9,week:12,
@@ -38,18 +39,19 @@ export const beforeBellManifest:LabManifest={
   id:'lab10-spreadsheet-debugging',labNumber:10,combinedLabNumbers:[10,11],week:13,
   title:'Before the Bell: Spreadsheet and Software Debugging',
   shortDescription:'Write a Python spreadsheet checker, fix its formulas and repair the order-control code using tests.',
-  estimatedDuration:'100–120 minutes',language:'python',runner:'pyodide',packages:[],
+  estimatedDuration:'180–240 minutes',language:'python',runner:'pyodide',packages:[],
   features:{visualDesigner:false,blockly:false,functionPalette:false,testRunner:true,reportEditor:true,webPreview:true},
   learningOutcomes:[
     'Trace spreadsheet dependencies and distinguish root formula faults from downstream symptoms.',
     'Use passing and failing test executions to rank suspicious source lines.',
     'Evaluate repairs using regression, generated boundary and student-written tests.'
-  ],starterFiles:[{name:'order_guard.py',language:'python',content:guard},{name:'test_order_guard.py',language:'python',content:tests},{name:'exposure_check.py',language:'python',content:audit}],
+  ],starterFiles:[{name:'order_guard.py',language:'python',content:guard},{name:'test_order_guard.py',language:'python',content:tests},{name:'exposure_check.py',language:'python',content:audit},{name:'release_review.py',language:'python',content:releaseReview}],
   reportTemplate:{title:'Labs 10 + 11: Before the Bell',sections:[
     {id:'workbook',title:'1. What did your checker find?',required:true,placeholder:'Explain your Python calculation and one wrong row. Identify the three formula errors and give the original and corrected totals.'},
     {id:'diagnosis',title:'2. What did you change in the order code?',required:true,placeholder:'Explain each repaired rule using an input and expected answer. Describe how a failed test or the line list helped you locate a mistake.'},
     {id:'repair',title:'3. How do your tests catch the mistakes?',required:true,placeholder:'Explain the three tests you added. Compare their results on the original and repaired code. State how you checked any AI suggestion.'},
-    {id:'decision',title:'4. Should more orders be allowed?',required:true,placeholder:'Use the corrected spreadsheet total and the order limit. Explain one limitation of your checks.'},
+    {id:'decision',title:'4. What changed in the batch replay?',required:true,placeholder:'Give a settings-and-results table for the original spreadsheet total, independent calculation, repaired workbook, one old server and halt. Explain duplicate handling, parent reservations and the running exposure. State whether more orders should be allowed.'},
+    {id:'ranking',title:'5. How reliable were the rankings and repairs?',required:true,placeholder:'Give the original workbook Top-3 hits, calculate one Ochiai score, compare two repair candidates by edit count and checks passed, and explain one limitation of this evidence.'},
     {id:'results',title:'Results and code',required:true,placeholder:'Use Attach results and code on the Code tab.'}
   ]},
   tasks:[
@@ -57,6 +59,8 @@ export const beforeBellManifest:LabManifest={
     {id:'bell-formulas',title:'Fix the spreadsheet formulas',description:'Use your checker to verify the changes.',category:'test',action:'code'},
     {id:'bell-repair',title:'Repair the order-control code',description:'Edit and test the three rules.',category:'code',action:'code'},
     {id:'bell-own-test',title:'Write tests for the repairs',description:'Add one test for each rule.',category:'test',action:'code'},
+    {id:'bell-ranking',title:'Calculate a fault ranking',description:'Implement Ochiai ranking from test execution counts.',category:'code',action:'code'},
+    {id:'bell-replay',title:'Write and test the batch controller',description:'Check duplicate IDs, cumulative reservations and exposure on an order trace.',category:'code',action:'code'},
     {id:'bell-report',title:'Explain your work',description:'Attach results and Python code.',category:'report',action:'report'}
   ],snippets:[],tests:[],theoryMarkdown:theory,labSheetMarkdown:sheet,instructionsMarkdown:theory+'\n\n'+sheet
 };

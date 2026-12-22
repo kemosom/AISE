@@ -845,10 +845,12 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
             tests={files.find(file => file.name === (labId === 'lab09-risk-based-testing' ? 'test_review_policy.py' : 'test_order_guard.py'))?.content ?? manifest.starterFiles[1]?.content ?? ''}
             auditSource={files.find(file => file.name === 'exposure_check.py')?.content ?? manifest.starterFiles.find(file => file.name === 'exposure_check.py')?.content ?? ''}
             onAuditChange={value => handleAmazonFileChange('exposure_check.py',value)}
+            releaseSource={files.find(file=>file.name==='release_review.py')?.content}
+            onReleaseChange={value=>handleAmazonFileChange('release_review.py',value)}
             onSourceChange={value => handleAmazonFileChange(labId === 'lab09-risk-based-testing' ? 'review_policy.py' : 'order_guard.py', value)}
             onTestsChange={value => handleAmazonFileChange(labId === 'lab09-risk-based-testing' ? 'test_review_policy.py' : 'test_order_guard.py', value)}
-            onReplaceFiles={(source, tests, audit) => {
-              const contents: Record<string,string> = labId === 'lab09-risk-based-testing' ? {'review_policy.py':source,'test_review_policy.py':tests} : {'order_guard.py':source,'test_order_guard.py':tests,...(audit===undefined?{}:{'exposure_check.py':audit})};
+            onReplaceFiles={(source, tests, audit, release) => {
+              const contents: Record<string,string> = labId === 'lab09-risk-based-testing' ? {'review_policy.py':source,'test_review_policy.py':tests} : {'order_guard.py':source,'test_order_guard.py':tests,...(audit===undefined?{}:{'exposure_check.py':audit}),...(release===undefined?{}:{'release_review.py':release})};
               const updated = manifest.starterFiles.map(file => ({...file,content:contents[file.name] ?? files.find(existing=>existing.name===file.name)?.content ?? file.content}));
               setFiles(updated);
               setTestStats(null);

@@ -1,0 +1,135 @@
+{
+  "description": "Course-authored shadow order trace, not Knight Capital transaction records. No fills or cancellations occur during this batch. Each parent has a fixed starting snapshot.",
+  "orders": [
+    {
+      "id": "CH-001",
+      "at": "09:30:01",
+      "parent": "P01",
+      "total": 100,
+      "filled": 20,
+      "pending": 10,
+      "quantity": 30,
+      "price": 50
+    },
+    {
+      "id": "CH-002",
+      "at": "09:30:02",
+      "parent": "P01",
+      "total": 100,
+      "filled": 20,
+      "pending": 10,
+      "quantity": 30,
+      "price": 50
+    },
+    {
+      "id": "CH-001",
+      "at": "09:30:01",
+      "parent": "P01",
+      "total": 100,
+      "filled": 20,
+      "pending": 10,
+      "quantity": 30,
+      "price": 50
+    },
+    {
+      "id": "CH-003",
+      "at": "09:30:03",
+      "parent": "P01",
+      "total": 100,
+      "filled": 20,
+      "pending": 10,
+      "quantity": 20,
+      "price": 50
+    },
+    {
+      "id": "CH-004",
+      "at": "09:30:04",
+      "parent": "P02",
+      "total": 300,
+      "filled": 100,
+      "pending": 40,
+      "quantity": 90,
+      "price": 40
+    },
+    {
+      "id": "CH-005",
+      "at": "09:30:05",
+      "parent": "P02",
+      "total": 300,
+      "filled": 100,
+      "pending": 40,
+      "quantity": 70,
+      "price": 40
+    },
+    {
+      "id": "CH-006",
+      "at": "09:30:06",
+      "parent": "P02",
+      "total": 300,
+      "filled": 100,
+      "pending": 40,
+      "quantity": 1,
+      "price": 40
+    },
+    {
+      "id": "CH-007",
+      "at": "09:30:07",
+      "parent": "P03",
+      "total": 150,
+      "filled": 90,
+      "pending": 20,
+      "quantity": 40,
+      "price": 25
+    },
+    {
+      "id": "CH-008",
+      "at": "09:30:08",
+      "parent": "P03",
+      "total": 150,
+      "filled": 90,
+      "pending": 20,
+      "quantity": 1,
+      "price": 25
+    },
+    {
+      "id": "CH-009",
+      "at": "09:30:09",
+      "parent": "P04",
+      "total": 50,
+      "filled": 0,
+      "pending": 0,
+      "quantity": 10,
+      "price": 10
+    },
+    {
+      "id": "CH-010",
+      "at": "09:30:10",
+      "parent": "P04",
+      "total": 50,
+      "filled": 0,
+      "pending": 0,
+      "quantity": 40,
+      "price": 10
+    },
+    {
+      "id": "CH-011",
+      "at": "09:30:11",
+      "parent": "P05",
+      "total": 80,
+      "filled": 0,
+      "pending": 20,
+      "quantity": 30,
+      "price": 20
+    },
+    {
+      "id": "CH-012",
+      "at": "09:30:12",
+      "parent": "P05",
+      "total": 80,
+      "filled": 0,
+      "pending": 20,
+      "quantity": 30,
+      "price": 20
+    }
+  ]
+}

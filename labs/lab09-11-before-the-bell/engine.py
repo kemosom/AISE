@@ -554,6 +554,133 @@ def student_tests(request):
     return dict(candidate=run(source),baseline=run(request['baseline_source']),source_sha256=stamp(source),tests_sha256=stamp(tests))
 
 
+
+def release_functions(source, guard_source):
+    guard=types.ModuleType('order_guard')
+    exec(compile(guard_source,'order_guard.py','exec'),guard.__dict__)
+    previous=sys.modules.get('order_guard')
+    sys.modules['order_guard']=guard
+    try:
+        return load_student(source,'release_review.py',['rank_lines','review_orders'])
+    finally:
+        if previous is None: sys.modules.pop('order_guard',None)
+        else: sys.modules['order_guard']=previous
+
+
+def reference_order_review(orders, context):
+    # Independent oracle: no calls to the candidate order-control functions.
+    running=context['initial_exposure']
+    processed=set()
+    accepted_by_parent=Counter()
+    output=[]
+    rollout=len(context['versions'])==8 and bool(context['expected']) and all(v==context['expected'] for v in context['versions'])
+    for item in orders:
+        identity=item['id']
+        reason='DUPLICATE'
+        if identity not in processed:
+            processed.add(identity)
+            available=max(0,item['total']-item['filled']-item['pending']-accepted_by_parent[item['parent']])
+            reason=('DEPLOYMENT' if not rollout else 'HALTED' if context['halted'] else
+                    'QUANTITY' if item['quantity']<=0 or item['quantity']>available else
+                    'LIMIT' if running+item['quantity']*item['price']>context['limit'] else 'ACCEPTED')
+            if reason=='ACCEPTED':
+                accepted_by_parent[item['parent']]+=item['quantity']
+                running+=item['quantity']*item['price']
+        output.append(dict(id=identity,accepted=reason=='ACCEPTED',reason=reason,exposure=running))
+    return dict(decisions=output,exposure=running)
+
+
+def release_checks(functions):
+    checks=[]
+    ranking_cases=[([],0),([dict(line=9,failed=1,passed=0),dict(line=3,failed=1,passed=0)],2),
+                   ([dict(line=4,failed=0,passed=0),dict(line=8,failed=0,passed=3)],0),
+                   ([dict(line=5,failed=2,passed=0),dict(line=2,failed=1,passed=4)],3)]
+    for i,(rows,total) in enumerate(ranking_cases):
+        expected=[r['line'] for r in sorted(rows,key=lambda r:(-(r['failed']/math.sqrt(total*(r['failed']+r['passed'])) if total*(r['failed']+r['passed']) else 0),r['line']))]
+        original=copy.deepcopy(rows)
+        try:
+            actual=functions['rank_lines'](rows,total)
+            ok=type(actual) is list and actual==expected and rows==original
+            error=None
+        except Exception as exc: actual=None;ok=False;error=type(exc).__name__+': '+str(exc)
+        checks.append(dict(name='Line ranking '+str(i+1),passed=ok,expected=expected,actual=actual,error=error))
+    base=dict(versions=['R2']*8,expected='R2',initial_exposure=100,limit=200,halted=False)
+    item=dict(id='A',at='09:30:01',parent='P',total=100,filled=20,pending=10,quantity=5,price=10)
+    cases=[('One accepted request',[item],base),('Exact exposure limit',[dict(item,quantity=10)],base),
+           ('Aggregate limit',[dict(item,quantity=11)],base),('Duplicate request',[item,dict(item)],base),
+           ('Reserve shares between child orders',[dict(item,quantity=40,price=1),dict(item,id='B',quantity=40,price=1)],dict(base,limit=1000)),
+           ('Rejected order does not reserve shares',[dict(item,quantity=70),dict(item,id='B')],base),
+           ('Separate parents',[dict(item,quantity=50,price=1),dict(item,id='B',parent='Q',quantity=50,price=1)],dict(base,limit=1000)),
+           ('Mixed rollout',[item],dict(base,versions=['R2']*7+['R1'])),
+           ('Missing server',[item],dict(base,versions=['R2']*7)),('Halt',[item],dict(base,halted=True)),
+           ('Zero quantity',[dict(item,quantity=0)],base),('Repeated rejected ID',[dict(item,quantity=11),item],base)]
+    for name,orders,context in cases:
+        expected=reference_order_review(orders,context)
+        before=copy.deepcopy([orders,context])
+        try:
+            actual=functions['review_orders'](orders,context)
+            ok=actual==expected and [orders,context]==before
+            # Python's True == 1 must not make an invalid decision type pass.
+            ok=ok and isinstance(actual,dict) and all(type(d.get('accepted')) is bool for d in actual.get('decisions',[]))
+            error=None
+        except Exception as exc: actual=None;ok=False;error=type(exc).__name__+': '+str(exc)
+        checks.append(dict(name=name,passed=ok,expected=expected,actual=actual,error=error))
+    return checks
+
+
+def investigate_release(request):
+    functions=release_functions(request['review_source'],request['source'])
+    checks=release_checks(functions)
+    result=dict(revision=1,checks=checks,passed=sum(c['passed'] for c in checks),total=len(checks),
+                source_sha256=stamp(request['source']),review_sha256=stamp(request['review_source']),
+                formula_sha256=stamp(request.get('formulas',{})),options=request.get('options',{}))
+    # Ranking is measured even if replay checks have not all passed yet.
+    diagnostic=debug_guard(dict(source=request.get('diagnosis_source',request['source'])))
+    failed=diagnostic['total']-diagnostic['passed']
+    try:
+        rows=[{k:r[k] for k in ('line','failed','passed')} for r in diagnostic['spectra']]
+        ranking=functions['rank_lines'](copy.deepcopy(rows),failed)
+        if type(ranking) is not list or sorted(ranking)!=sorted(r['line'] for r in rows):
+            raise ValueError('Return each covered line exactly once.')
+        by_line={r['line']:r for r in diagnostic['spectra']}
+        result['ranking']=[by_line[line] for line in ranking]
+    except Exception as exc: result['ranking_error']=str(exc)
+    if result['passed']!=result['total']: return result
+    options=request.get('options',{})
+    limit=options.get('limit',100000)
+    if type(limit) not in (int,float) or not math.isfinite(limit) or not 10000<=limit<=1000000: raise ValueError('Use a limit between 10,000 and 1,000,000.')
+    scenario=options.get('scenario','updated')
+    if scenario not in ('updated','old-server','halted'): raise ValueError('Choose a listed scenario.')
+    basis=options.get('basis','independent')
+    if basis not in ('spreadsheet','independent'): raise ValueError('Choose a listed exposure basis.')
+    if options.get('workbook','original') not in ('original','current'): raise ValueError('Choose a listed workbook snapshot.')
+    book=workbook(dict(formulas={} if options.get('workbook','original')=='original' else request.get('formulas',{})))
+    initial=book['values']['F11'] if basis=='spreadsheet' else book['expected_total']
+    context=dict(versions=['R2']*7+(['R1'] if scenario=='old-server' else ['R2']),expected='R2',
+                 halted=scenario=='halted',initial_exposure=initial,limit=limit)
+    orders=request.get('orders')
+    if not isinstance(orders,list) or not 1<=len(orders)<=200: raise ValueError('Use the order trace of 1 to 200 requests.')
+    # Input-format validation is outside the student batch-controller exercise.
+    for order in orders:
+        if not all(type(order.get(k)) is int and order[k]>=0 for k in ('total','filled','pending','quantity','price')) or order['price']==0:
+            raise ValueError('Order quantities and prices must be non-negative whole numbers; price must be positive.')
+        if not all(isinstance(order.get(k),str) and order[k] for k in ('id','parent','at')): raise ValueError('Each order needs id, parent and at strings.')
+    before=copy.deepcopy([orders,context])
+    actual=functions['review_orders'](copy.deepcopy(orders),copy.deepcopy(context))
+    expected=reference_order_review(orders,context)
+    if actual!=expected: raise ValueError('Your replay differs from the independent oracle on the selected trace. Check cumulative reservations and exposure.')
+    true_exposure=book['expected_total']
+    trace=[dict(step=0,at='Start',reported_exposure=initial,independent_exposure=true_exposure,limit=limit)]
+    accepted=unsafe=0
+    for i,(order,decision) in enumerate(zip(orders,actual['decisions']),1):
+        if decision['accepted']:
+            accepted+=1;true_exposure+=order['quantity']*order['price']
+            if true_exposure>limit: unsafe+=1
+        trace.append(dict(step=i,at=order['at'],reported_exposure=decision['exposure'],independent_exposure=true_exposure,limit=limit,**decision))
+    result.update(replay=actual,trace=trace,accepted=accepted,blocked=len(orders)-accepted,unsafe_accepted=unsafe,
+                  initial_reported=initial,initial_independent=book['expected_total'],orders_sha256=stamp(orders),context=context)
+    return result
+
 def dispatch(request):
     action=request.get('action')
     if action=='train': result=train(request)
@@ -563,6 +690,7 @@ def dispatch(request):
     elif action=='workbook': result=workbook(request)
     elif action=='debug': result=debug_guard(request)
     elif action=='student_tests': result=student_tests(request)
+    elif action=='investigate_release': result=investigate_release(request)
     else: raise ValueError('Unknown experiment action.')
     return dict(action=action,engine_version=VERSION,completed_at=datetime.now(timezone.utc).isoformat(),**result)
 
