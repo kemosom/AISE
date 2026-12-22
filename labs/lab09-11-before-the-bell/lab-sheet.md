@@ -40,7 +40,7 @@ Use formulas that calculate from the input cells. Do not insert a hard-coded fin
 
 Your record should show the original workbook and each repair separately. A correct total can still be above the allowed limit. Decide whether that permits more orders before continuing.
 
-## 3. Diagnose the original order-control program
+## 3. Diagnose and repair the order-control program
 
 Find order_guard.py. It contains deployment_ready, remaining_quantity and can_send. Click Run order tests before editing.
 
@@ -52,8 +52,6 @@ Find order_guard.py. It contains deployment_ready, remaining_quantity and can_se
 
 If you use an AI tool, copy one failed example and the relevant function into it. Ask: “Explain why this output violates the rule. Suggest the smallest repair and a test that would catch the same mistake.” Keep its explanation and verify the suggestion yourself.
 
-## 4. Repair the guards and write regression tests
-
 Make one change at a time in order_guard.py. Keep the existing input-validation checks.
 
 1. Repair deployment_ready so every one of the eight versions must match the expected version. Seven matching versions and one old version must be rejected. Seven versions alone are also insufficient.
@@ -62,9 +60,12 @@ Make one change at a time in order_guard.py. Keep the existing input-validation 
 4. Run again and record the change.
 5. Repair can_send so it checks current exposure plus the new order value. An exact-limit order is allowed. A halt blocks every order. For $1,800 already exposed and a $300 request under a $2,000 limit, the answer is False.
 6. Run again. Finish with 19/19 regression checks and 65/65 extra inputs passing.
-7. Open test_order_guard.py. Keep the starter test. Add three methods whose names start with test_: one for mixed server versions, one for pending shares and one for an aggregate-limit violation.
-8. Each method must call the function and assert the correct answer. Use assertFalse for a blocked deployment or order and assertEqual for a remaining-share value.
-9. Click Run my tests. Record the result on Original code and Your code. The completed program should pass all four methods. Explain which original mistake each new test catches.
+
+## 4. Write tests for the repairs
+
+1. Open test_order_guard.py. Keep the starter test. Add three methods whose names start with test_: one for mixed server versions, one for pending shares and one for an aggregate-limit violation.
+2. Each method must call the function and assert the correct answer. Use assertFalse for a blocked deployment or order and assertEqual for a remaining-share value.
+3. Click Run my tests. Record the result on Original code and Your code. The completed program should pass all four methods. Explain which original mistake each new test catches.
 
 Choose your expected answers from the requirements, not from whatever the current program returns. If a test fails, first decide whether the test's expectation or the implementation is wrong.
 
