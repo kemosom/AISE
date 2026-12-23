@@ -8,12 +8,6 @@ In this lab, you are the engineer reviewing a release before order processing ca
 
 Your investigation has one goal: decide whether the release can process the batch without sending more shares or committing more money than the rules allow. You will calculate an independent total, locate faults, compare repair candidates, write repairs and tests, and build a batch controller. You will use evidence from each run when making the final decision.
 
-## How Labs 10 and 11 fit together
-
-Lab 10 follows the spreadsheet from inputs to formulas and totals. You write an independent checker and use formula-pattern reasoning to identify suspicious cells. You measure how many known formula faults appear near the top of the ranking.
-
-Lab 11 follows failures from test cases to Python lines and repairs. You use execution counts to calculate a fault ranking, compare candidate patches, and test the repaired code. The batch controller then connects the two parts: it uses the exposure total as the starting value for software decisions. This is where an apparently small spreadsheet error can become a software-control failure.
-
 ## The quantities in this case
 
 A parent order is a request to trade a total number of shares. A child order sends part of that request for execution. Filled shares have completed their trades. Pending shares are already committed to child orders that have not finished. You must reserve them so that another child order does not send those same shares again.
